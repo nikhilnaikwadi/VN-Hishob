@@ -279,7 +279,7 @@ function rRoj(){const d=getDay(cur),c=roj(cur),s=S.settings;
  const led=Object.keys(sups()).map(sc=>{const pv=supPrev(cur,sc),pt=num(d.patti[sc]),pd=num(d.paid[sc]);const nw=pv+(pt||0)-(pd||0);tp+=pt||0;tv+=pv;tpd+=pd||0;tn+=nw;
   return `<div class="lr hw"><span>${esc(sc)}</span><span>${inp('patti.'+sc,pt??'','')}</span><span>${f2(pv)}</span><span>${inp('paid.'+sc,pd??'','')}</span><span>${f2(nw)}</span></div>`}).join('');
  const hasData=Object.values(S.days).some(x=>x.rows&&x.rows.length);
- const banner=cloudLine()+(ses?'':hasData&&S.lastBackup!==todayISO()?`<div class="banner"><span>आजचा बॅकअप अजून घेतला नाही</span><button class="btn sm" data-act="backup">📤 बॅकअप</button></div>`:'');
+ const banner=cloudLine()+(ses&&!gh?'':hasData&&S.lastBackup!==todayISO()?`<div class="banner"><span>आजचा बॅकअप अजून घेतला नाही</span><button class="btn sm" data-act="backup">📤 बॅकअप</button></div>`:'');
  const anyAuto=d.rows.some(r=>r.auto);
  return bar()+banner+`<div class="page" id="cap">${lh('रोज')}<div class="nb">
  <div class="dh hw">श्री. ${wday(cur)} ता. ${dmy(cur)}<span class="datebox">DATE</span></div>
@@ -361,7 +361,10 @@ function rSet(){const s=S.settings,o=S.opening;
  <p class="hint"><b>बिलात हमाली + माफी कोणाला लावायची?</b> हिरवा = खरेदी दर + हमाली + माफी (SS सारखे). पांढरा = बिलात दर स्वतः भरायचा (BLS सारखे).</p>
  <div class="chips">${BUY.map(b=>`<button class="chip ${charged(b)?'on':''}" data-act="chg" data-b="${b}"><b>${b}</b><small>${esc(bName(b))}</small></button>`).join('')}</div>
  <h3>बॅकअप</h3><p class="hint">रोज एकदा बॅकअप WhatsApp वर (स्वतःला) पाठवा. फोन बदलला तरी डेटा परत आणता येईल.</p>
- <button class="btn big pri" data-act="backup">📤 बॅकअप पाठवा</button>
+ ${gh?`<button class="btn big pri" data-act="backup">📤 GitHub वर बॅकअप</button><button class="btn big" data-act="sharebk">📤 WhatsApp वर पाठवा</button>
+ <p class="hint">GitHub: ${esc(gh.repo)} (खाजगी)${gh.last?' · शेवटचा बॅकअप '+esc(gh.last):''}</p><button class="btn big" data-act="ghoff">GitHub जोडणी काढा</button>`
+ :`<button class="btn big pri" data-act="backup">📤 बॅकअप पाठवा</button>
+ <details><summary class="hint">GitHub वर बॅकअप जोडा</summary><label class="sf">खाजगी repo (नाव/repo)<input class="fi" id="g_repo" autocapitalize="off" autocomplete="off" placeholder="name/repo"></label><label class="sf">Token<input class="fi" id="g_tok" type="password" autocomplete="off"></label><button class="btn big" data-act="ghon">जोडा</button></details>`}
  <label class="btn big">📥 बॅकअप परत आणा<input type="file" id="rest" accept=".json,application/json" hidden></label>
  <h3>चाचणी</h3><button class="btn big" data-act="demo">नमुना भरा</button>
  <button class="btn big danger" data-act="wipe">सर्व डेटा पुसा</button><div style="height:20px"></div></div>`}
@@ -460,7 +463,24 @@ async function shareImg(){toast('चित्र तयार होत आह�
  catch(e){PRINT=false;render();if(e.name!=='AbortError')alert('चित्र बनवता आले नाही ('+e.message+')')}}
 function doPrint(){PRINT=true;render();setTimeout(()=>window.print(),150)}
 window.addEventListener('afterprint',()=>{if(PRINT){PRINT=false;render()}});
-async function backup(){const name=`VN_backup_${todayISO()}.json`;const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const f=new File([blob],name,{type:'application/json'});
+/* GitHub backup: one dated file per backup, private repo only. The token stays in this browser, outside S, so it is never in a backup or the cloud. */
+let gh=null,ghBusy=false;try{gh=JSON.parse(lsGet('vn_gh'))}catch(e){}
+const setGh=v=>{gh=v;lsSet('vn_gh',v?JSON.stringify(v):'')};
+async function ghApi(g,path,o={}){const r=await fetch(`https://api.github.com/repos/${g.repo}${path}`,{...o,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+g.tok}});
+ if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}return r.json()}
+async function ghSend(g){const info=await ghApi(g,'');if(info.private!==true){const e=new Error('public');e.pub=true;throw e}
+ const n=new Date(),at=`${todayISO()}_${pad(n.getHours())}-${pad(n.getMinutes())}-${pad(n.getSeconds())}`;
+ const by=new TextEncoder().encode(JSON.stringify({...S,lastBackup:todayISO()}));let b='';for(let i=0;i<by.length;i+=8192)b+=String.fromCharCode(...by.subarray(i,i+8192));
+ await ghApi(g,`/contents/backups/VN_${at}.json`,{method:'PUT',body:JSON.stringify({message:'Backup '+at,content:btoa(b)})});
+ setGh({...g,last:`${dmy(todayISO())} ${pad(n.getHours())}:${pad(n.getMinutes())}`});S.lastBackup=todayISO();save()}
+const ghErr=e=>e.pub?'हा repo सार्वजनिक आहे — बॅकअप पाठवला नाही. खाजगी (private) repo वापरा.':e.status===401?'GitHub token चुकीचा आहे किंवा संपला आहे':e.status===403?'GitHub token ला लिहिण्याची परवानगी नाही (Contents: Read and write)':e.status===404?'GitHub repo सापडला नाही किंवा token ला परवानगी नाही':e.status?'GitHub बॅकअप झाला नाही ('+e.status+')':'इंटरनेट नाही — बॅकअप झाला नाही';
+async function ghRun(g){if(ghBusy)return;ghBusy=true;toast('GitHub वर बॅकअप जात आहे…',20000);
+ try{await ghSend(g);render();toast('✓ GitHub वर बॅकअप झाला')}catch(e){toast(ghErr(e),7000)}finally{ghBusy=false}}
+function ghon(){const repo=$('#g_repo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/(\.git)?\/*$/,''),tok=$('#g_tok').value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!/^[\w-]+$/.test(tok)){toast('repo (नाव/repo) आणि token बरोबर भरा');return}return ghRun({repo,tok})}
+function ghoff(){if(confirm('GitHub जोडणी काढायची? आधीचे बॅकअप GitHub वर राहतील.')){setGh(null);render()}}
+function backup(){return gh?ghRun(gh):sharebk()}
+async function sharebk(){const name=`VN_backup_${todayISO()}.json`;const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const f=new File([blob],name,{type:'application/json'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else dl(blob,name);S.lastBackup=todayISO();save();render();toast('बॅकअप तयार')}
  catch(e){if(e.name!=='AbortError'){dl(blob,name);S.lastBackup=todayISO();save();render()}}}
 function restore(file){const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(rd.result);if(!s.days)throw new Error('ही बॅकअप फाइल नाही');
@@ -553,7 +573,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
  const r=e.target.closest('[data-row]');if(r){openRow(+r.dataset.row);return}
  const a=e.target.closest('[data-act]');if(!a)return;
  const F={prev:()=>{cur=addD(cur,-1);render()},next:()=>{cur=addD(cur,1);render()},add:()=>openRow(null),note:openNote,
-  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,demo,wipe,login,logout,
+  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,sharebk,ghon,ghoff,demo,wipe,login,logout,
   chg:()=>{const b=a.dataset.b;if(partnerUsed(b)&&!confirm(`${b} च्या जुन्या बिलांची आणि बाकीची रक्कमही बदलेल. बदलायचे?`))return;const c=S.settings.charge||[];S.settings.charge=c.includes(b)?c.filter(x=>x!==b):c.concat(b);save();render()}}[a.dataset.act];if(F)F()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))return;
  if(t.id==='dpick'){if(t.value){cur=t.value;render()}return}
