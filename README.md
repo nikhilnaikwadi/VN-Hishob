@@ -44,15 +44,14 @@ Buyer codes use 1 to 5 English letters. For each buyer you also choose how the b
 
 ## Your data
 
-- Entries are saved on your device first. After you log in with a mobile number and password under **सेटिंग → ☁️ क्लाउड**, they are also saved automatically to a private Supabase database.
-- Each login can read only its own data. Other people who open the link see an empty app. Nothing is saved in this public repository.
-- If the internet drops while the app is open, keep working. The entries go to the cloud when the connection returns.
-- To move to another phone, log in there with the same mobile number.
-- Logins are created by the owner in Supabase under **Authentication → Users**, as the 10-digit number followed by `@vnhishob.local`. In the app, only the number is typed. No SMS is sent.
-- Without a login, entries stay only in that browser, so use **📤 बॅकअप** in सेटिंग every day.
+- The app opens on a login page. Nothing can be seen or used without an email and password.
+- Entries are saved automatically to a private Supabase database. Each login can read only its own data, and nothing is saved in this public repository.
+- If the connection drops while the app is open, entries wait on the phone and are sent when it returns. Logging out clears them from the phone.
+- To use another phone, log in there with the same email.
+- There is no public sign-up. The owner creates users in Supabase under **Authentication > Users**.
+- **Forgot password** emails a reset link through Supabase. Its built-in email only reaches members of the Supabase team, so other addresses need custom SMTP set up in Supabase.
 - Optional: connect a **private** GitHub repository under **सेटिंग → बॅकअप**. Each tap on the backup button then adds a dated file to its `backups` folder. The app refuses to upload to a public repository. The access token stays in that browser only.
 - To go back to an older version, download its file and open it with **📥 बॅकअप परत आणा**.
-- The sample data in सेटिंग uses made-up figures.
 
 ## Install on an Android phone
 
@@ -60,7 +59,7 @@ Buyer codes use 1 to 5 English letters. For each buyer you also choose how the b
 2. Tap ⋮, then **Add to Home screen**.
 3. In सेटिंग, enter the starting date and opening balances.
 
-An internet connection is needed to open the app.
+The app needs an internet connection and a login.
 
 ## Technical notes
 

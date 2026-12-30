@@ -98,6 +98,14 @@ small{font-size:.72em}
 .btn.sm{padding:6px 10px;font-size:13px;flex:none;margin-top:4px;background:#eef}
 .btn:disabled{opacity:.45}
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;box-shadow:0 -2px 8px #0002;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+body.locked nav{display:none}
+.gate{max-width:400px;margin:0 auto;padding:9vh 20px 30px}
+.gate .mono{margin:0 auto;width:64px;height:64px;font-size:26px;background:#fff}
+.gt{text-align:center;font-weight:700;font-size:20px;color:var(--ink);margin:8px 0 18px}
+.gate h2{color:var(--ink);margin:0 0 8px}
+.pw{display:flex;gap:6px;align-items:center}.pw button{border:0;background:none;font-size:22px;min-width:44px;min-height:44px}
+.gm{min-height:22px;margin:8px 0;color:#a3231c;font-weight:600}.gm.ok{color:var(--ok)}
+.lnk{display:block;margin:12px auto 0;border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline;min-height:44px}
 nav button{border:0;background:none;padding:7px 0 9px;font-size:13px;color:#556;display:flex;flex-direction:column;align-items:center;gap:1px}
 nav button b{font-size:20px;font-weight:400}
 nav button.on{color:var(--ok);font-weight:700;background:#eaf5ee}
@@ -366,12 +374,12 @@ function rSet(){const s=S.settings,o=S.opening;
  :`<button class="btn big pri" data-act="backup">📤 बॅकअप पाठवा</button>
  <details><summary class="hint">GitHub वर बॅकअप जोडा</summary><label class="sf">खाजगी repo (नाव/repo)<input class="fi" id="g_repo" autocapitalize="off" autocomplete="off" placeholder="name/repo"></label><label class="sf">Token<input class="fi" id="g_tok" type="password" autocomplete="off"></label><button class="btn big" data-act="ghon">जोडा</button></details>`}
  <label class="btn big">📥 बॅकअप परत आणा<input type="file" id="rest" accept=".json,application/json" hidden></label>
- <h3>चाचणी</h3><button class="btn big" data-act="demo">नमुना भरा</button>
- <button class="btn big danger" data-act="wipe">सर्व डेटा पुसा</button><div style="height:20px"></div></div>`}
+ <h3>डेटा पुसा</h3><button class="btn big danger" data-act="wipe">सर्व डेटा पुसा</button><div style="height:20px"></div></div>`}
 
 /* ===================== render ===================== */
 const app=$('#app');
-function render(){syncPartners();document.body.classList.toggle('prt',PRINT);app.innerHTML=({roj:rRoj,bill:rBill,udh:rUdh,usha:rUsha,soma:rSoma,set:rSet}[tab])();
+function render(){const locked=!ses||!!rec;document.body.classList.toggle('locked',locked);if(locked){app.innerHTML=rGate();return}
+ syncPartners();document.body.classList.toggle('prt',PRINT);app.innerHTML=({roj:rRoj,bill:rBill,udh:rUdh,usha:rUsha,soma:rSoma,set:rSet}[tab])();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab))}
 
 /* ===================== row editor ===================== */
@@ -485,15 +493,7 @@ async function sharebk(){const name=`VN_backup_${todayISO()}.json`;const blob=ne
  catch(e){if(e.name!=='AbortError'){dl(blob,name);S.lastBackup=todayISO();save();render()}}}
 function restore(file){const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(rd.result);if(!s.days)throw new Error('ही बॅकअप फाइल नाही');
   if(!confirm('बॅकअप परत आणायचा? सध्याचा डेटा बदलला जाईल.'))return;S=hydrate(s);save();render();toast('बॅकअप परत आला')}catch(e){alert('चूक: '+e.message)}};rd.readAsText(file)}
-/* sample figures below are made up */
-function demo(){if(ses){toast('लॉगिन असताना नमुना भरता येत नाही — खरा डेटा बदलेल');return}if(!confirm('नमुना भरायचा? सध्याचा सर्व डेटा पुसला जाईल.'))return;S=defState();
- S.opening={date:'2026-01-05',sup:{H:10000,SB:8000,M:6000,K:4000,BJ:2000,G:1000},buy:{BLS:20000,SS:15000,W:1000}};
- const R=(sup,item,qty,rate,amt,b,ss,w)=>({id:uid(),sup,item,qty,rate,amt,basis:amt!=null?'amt':'rate',b,ss,w,tick:true,note:''});
- const rows=[R('H','SM',10,200,null,8,2,null),R('H','GB',2,null,500,null,2,null),R('SB','KL',5,300,null,5,null,null),R('G','SM',4,200,null,null,null,4)];
- const d={rows,bill:{BLS:{},SS:{},W:{}},jama:{BLS:5000,SS:1000,W:1000},patti:{H:2700,SB:1600,G:850},paid:{}};
- d.bill.BLS[rows[0].id]={rate:280};d.bill.BLS[rows[2].id]={rate:380};d.bill.W[rows[3].id]={rate:280};
- S.days['2026-01-05']=d;cur='2026-01-05';tab='roj';save();render();toast('नमुना भरला')}
-function wipe(){if(confirm(ses?'फोनमधील आणि क्लाउडमधील सर्व डेटा कायमचा पुसायचा?':'सर्व डेटा कायमचा पुसायचा?')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
+function wipe(){if(confirm('फोनमधील आणि क्लाउडमधील सर्व डेटा कायमचा पुसायचा?')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
 
 /* ===================== cloud (Supabase) =====================
    The phone copy is always saved first. The cloud holds one row per login: {rev, data}.
@@ -513,14 +513,46 @@ const dirty=()=>!base||base.snap!==snapS(S);
 const busy=()=>sh.classList.contains('on')||PRINT||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
 const CT={ok:'☁️ क्लाउडमध्ये जतन झाले',run:'☁️ जतन होत आहे…',off:'📱 फोनमध्ये जतन आहे — इंटरनेट आल्यावर क्लाउडवर जाईल',err:'⚠️ क्लाउडमध्ये जतन झाले नाही — फोनमध्ये आहे'};
 function setC(x){cState=x;document.querySelectorAll('.cst').forEach(e=>e.textContent=CT[x]||'')}
-const cloudLine=()=>!SB_KEY?'':ses?`<div class="cst">${CT[cState]||''}</div>`:`<div class="banner"><span>☁️ डेटा फक्त या फोनमध्ये आहे</span><button class="btn sm" data-tab="set">लॉगिन करा</button></div>`;
-const cloudSet=()=>!SB_KEY?'':`<h3>☁️ क्लाउड</h3>`+(ses?`<p class="hint">लॉगिन: ${esc(mailToId(ses.email))}</p><p class="hint cst">${CT[cState]||''}</p><button class="btn big" data-act="logout">लॉगआउट</button>`
- :`<p class="hint">लॉगिन केल्यावर सर्व नोंदी आपोआप क्लाउडमध्ये जतन होतील.</p><label class="sf">मोबाइल नंबर<input class="fi" id="c_em" type="tel" autocomplete="username" placeholder="10 अंकी नंबर"></label><label class="sf">पासवर्ड<input class="fi" id="c_pw" type="password" autocomplete="current-password"></label><button class="btn big pri" data-act="login">लॉगिन करा</button>`);
-/* Supabase logins need an email shape, so mobile 9000000000 is stored there as 9000000000@vnhishob.local; a full email also works */
-const ID_AT='@vnhishob.local';
-const idToMail=v=>{v=v.trim().toLowerCase();if(v.includes('@'))return v;
- v=v.replace(/[०-९]/g,c=>c.charCodeAt(0)-0x966).replace(/[^0-9]/g,'').replace(/^(?:0091|091|91|0)(?=\d{10}$)/,'');return v.length===10?v+ID_AT:''};
-const mailToId=m=>m.endsWith(ID_AT)?m.slice(0,-ID_AT.length):m;
+const cloudLine=()=>`<div class="cst">${CT[cState]||''}</div>`;
+const cloudSet=()=>`<h3>☁️ खाते</h3><p class="hint">लॉगिन: ${esc(ses.email)}</p><p class="hint cst">${CT[cState]||''}</p><button class="btn big" data-act="logout">लॉगआउट</button>`;
+
+/* ===== login pages: nothing else is shown until someone is logged in ===== */
+let gate='login',rec=null,gMsg='',gOk=false,gMail='',gBusy=false; /* gate: login | forgot | newpw; rec: tokens from an emailed link */
+const pwBox=(id,l,ac)=>`<label class="sf">${l}<span class="pw"><input class="fi" id="${id}" type="password" autocomplete="${ac}"><button type="button" data-act="eye" data-for="${id}" aria-label="पासवर्ड दाखवा">👁</button></span></label>`;
+function rGate(){const mail=`<label class="sf">ईमेल<input class="fi" id="l_em" type="email" inputmode="email" autocomplete="username" autocapitalize="none" value="${esc(gMail)}"></label>`;
+ const msg=`<p id="g_msg" class="gm ${gOk?'ok':''}" role="alert">${esc(gMsg)}</p>`,go=l=>`<button class="btn big pri" id="g_go">${l}</button>`,bk='<button type="button" class="lnk" data-act="back">← लॉगिनकडे परत</button>';
+ const f={login:()=>`<h2>लॉगिन</h2>${mail}${pwBox('l_pw','पासवर्ड','current-password')}${msg}${go('लॉगिन करा')}<button type="button" class="lnk" data-act="forgot">पासवर्ड विसरलात?</button>`,
+  forgot:()=>`<h2>पासवर्ड बदला</h2><p class="hint">तुमचा ईमेल भरा. नवीन पासवर्ड ठेवण्यासाठी लिंक ईमेलवर येईल.</p>${mail}${msg}${go('लिंक पाठवा')}${bk}`,
+  newpw:()=>`<h2>नवीन पासवर्ड</h2>${pwBox('n_pw','नवीन पासवर्ड','new-password')}${pwBox('n_pw2','पुन्हा तोच पासवर्ड','new-password')}${msg}${go('पासवर्ड जतन करा')}${bk}`}[gate];
+ return `<form class="gate" id="gform" novalidate><div class="mono">VN</div><div class="gt">VN हिशोब</div>${f()}</form>`}
+function say(m,ok){gMsg=m;gOk=!!ok;const e=$('#g_msg');if(e){e.textContent=m;e.className='gm'+(ok?' ok':'')}}
+function goGate(g,m,ok){gate=g;gMsg=m||'';gOk=!!ok;const e=$('#l_em');if(e)gMail=e.value.trim();render()}
+const forgot=()=>goGate('forgot'),back=()=>{rec=null;goGate('login')};
+function eye(e){const i=$('#'+e.dataset.for);i.type=i.type==='password'?'text':'password'}
+const why=e=>!e.status?'इंटरनेट नाही. पुन्हा प्रयत्न करा.':e.status===429?'खूप वेळा प्रयत्न झाला. थोड्या वेळाने पुन्हा करा.'
+ :/not.confirmed/i.test(e.message)?'हा ईमेल अजून Confirm केलेला नाही':/not.authorized/i.test(e.message)?'या ईमेलवर लिंक पाठवता येत नाही. Supabase मध्ये SMTP (ईमेल सेवा) सुरू करावी लागेल.'
+ :/same_password/.test(e.message)?'जुनाच पासवर्ड आहे. वेगळा पासवर्ड ठेवा.':/weak_password/.test(e.message)?'पासवर्ड सोपा आहे. मोठा किंवा अवघड पासवर्ड ठेवा.':/banned/i.test(e.message)?'हे खाते बंद आहे':'';
+async function submitGate(){if(gBusy)return;gBusy=true;const b=$('#g_go');if(b)b.disabled=true;say('थांबा…',true);
+ try{await {login:doLogin,forgot:doForgot,newpw:doNewPw}[gate]()}finally{gBusy=false;const x=$('#g_go');if(x)x.disabled=false}}
+const okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
+async function doLogin(){const em=$('#l_em').value.trim().toLowerCase(),pw=$('#l_pw').value;if(!okMail(em))return say('ईमेल बरोबर भरा');if(!pw)return say('पासवर्ड भरा');gMail=em;
+ let ns;try{ns=toSes(await http('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})}))}
+ catch(e){return say(why(e)||(e.status===400?'ईमेल किंवा पासवर्ड चुकीचा आहे':'लॉगिन झाले नाही ('+e.status+')'))}
+ return enter(ns)}
+async function doForgot(){const em=$('#l_em').value.trim().toLowerCase();if(!okMail(em))return say('ईमेल बरोबर भरा');
+ try{await http('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:em})})}
+ catch(e){return say(why(e)||'लिंक पाठवता आली नाही ('+e.status+')')}
+ say('हा ईमेल नोंदवलेला असेल तर लिंक पाठवली आहे. ईमेल तपासा (Spam सुद्धा) आणि लिंक उघडा.',true)}
+async function doNewPw(){const a=$('#n_pw').value,b=$('#n_pw2').value;if(a.length<6)return say('पासवर्ड किमान 6 अक्षरांचा ठेवा');if(a!==b)return say('दोन्ही पासवर्ड सारखे नाहीत');
+ let usr;try{usr=await http('/auth/v1/user',{method:'PUT',headers:{Authorization:'Bearer '+rec.access_token},body:JSON.stringify({password:a})})}
+ catch(e){const w=why(e);if(!w&&[401,403].includes(e.status)){rec=null;return goGate('forgot','लिंकची वेळ संपली आहे. नवीन लिंक मागवा.')}return say(w||'पासवर्ड बदलला नाही ('+e.status+')')}
+ const ns=toSes({...rec,user:usr});rec=null;gate='login';return enter(ns)}
+/* emailed links come back as #access_token=…&type=recovery|invite, or #error=… */
+function readLink(){const h=new URLSearchParams(location.hash.slice(1)),at=h.get('access_token'),er=h.get('error');if(!at&&!er)return;
+ history.replaceState(null,'',location.pathname);
+ if(er){if(!ses){gate='forgot';gMsg='लिंक चुकीची आहे किंवा तिची वेळ संपली आहे. नवीन लिंक मागवा.'}return}
+ if(['recovery','invite'].includes(h.get('type'))){rec={access_token:at,refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600};gate='newpw'}
+ else if(!ses){gMsg='ईमेल निश्चित झाला. आता लॉगिन करा.';gOk=true}}
 
 async function http(path,o={}){const r=await fetch(SB_URL+path,{...o,cache:'no-store',headers:{apikey:SB_KEY,'Content-Type':'application/json',...(o.headers||{})}});
  const t=await r.text();if(!r.ok){const e=new Error(t.slice(0,200));e.status=r.status;throw e}return t?JSON.parse(t):null}
@@ -553,24 +585,19 @@ async function sync(){if(!SB_KEY||!ses)return;if(syncing){again=true;return}
  catch(e){if(e.gone){if(!busy())render();toast('पुन्हा लॉगिन करा. नोंदी फोनमध्ये सुरक्षित आहेत.',6000)}else{setC(e.status?'err':'off');later(30000)}}
  finally{syncing=false;if(again){again=false;later(500)}}}
 
-async function login(){const em=idToMail($('#c_em').value),pw=$('#c_pw').value;if(!em){toast('10 अंकी मोबाइल नंबर भरा');return}if(!pw){toast('पासवर्ड भरा');return}
- toast('लॉगिन होत आहे…');let ns;
- try{ns=toSes(await http('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})}))}
- catch(e){toast(/email_not_confirmed/.test(e.message)?'हा युजर Supabase मध्ये अजून Confirm केलेला नाही':e.status===400?'मोबाइल नंबर किंवा पासवर्ड चुकीचा आहे':e.status?'लॉगिन झाले नाही ('+e.status+')':'इंटरनेट नाही',5000);return}
- return enter(ns)}
-
-async function enter(ns){setSes(ns);
+async function enter(ns){setSes(ns);syncing=true;const stop=m=>{setSes(null);gate='login';render();say(m||'')};
  try{if(!base||base.uid!==ns.uid){const row=await getRow('rev,data');
-   if(row){if(hasData()&&!confirm('क्लाउडमधील डेटा वापरायचा? या फोनमधील सध्याचा डेटा बदलला जाईल.')){setSes(null);render();return}
+   if(row){if(hasData()&&!confirm('क्लाउडमधील डेटा वापरायचा? या फोनमधील सध्याचा डेटा बदलला जाईल.')){return stop()}
     S=hydrate(row.data);setBase({uid:ns.uid,rev:row.rev,snap:snapS(S)});localStorage.setItem(KEY,JSON.stringify(S))}
-   else{if(hasData()&&!confirm('या फोनमधील सध्याचा डेटा क्लाउडवर पाठवायचा?')){setSes(null);render();return}await insertRow()}}
-  setC('ok');tab='roj';render();toast('लॉगिन झाले');later(200)}
- catch(e){setSes(null);render();toast(e.status?'क्लाउड तयार नाही ('+e.status+')':'इंटरनेट नाही',6000)}}
+   else{if(hasData()&&!confirm('या फोनमध्ये आधीचा डेटा आहे. तो या खात्यात जतन करायचा?')){if(!confirm('तो डेटा कायमचा पुसून कोऱ्या वहीने सुरुवात करायची?'))return stop();S=defState();localStorage.setItem(KEY,JSON.stringify(S))}await insertRow()}}
+  gate='login';setC('ok');tab='roj';render();toast('लॉगिन झाले');later(200)}
+ catch(e){stop(e.status?'क्लाउड तयार नाही ('+e.status+')':'इंटरनेट नाही')}
+ finally{syncing=false;again=false}}
 async function logout(){if(syncing){toast('जतन होत आहे, थोडे थांबा');return}
  if(dirty())await sync();if(!ses)return;
- if(!confirm(dirty()?'काही नोंदी अजून क्लाउडमध्ये गेल्या नाहीत. तरीही लॉगआउट करायचे?':'लॉगआउट करायचे? नोंदी या फोनमध्येही राहतील.'))return;
- try{await http('/auth/v1/logout?scope=local',{method:'POST',headers:{Authorization:'Bearer '+await token()}})}catch(e){}
- clearTimeout(syncT);setSes(null);setBase(null);render()}
+ if(!confirm(dirty()?'काही नोंदी अजून क्लाउडमध्ये गेल्या नाहीत. लॉगआउट केल्यास त्या कायमच्या जातील. तरीही लॉगआउट करायचे?':'लॉगआउट करायचे?'))return;
+ clearTimeout(syncT);try{await http('/auth/v1/logout?scope=local',{method:'POST',headers:{Authorization:'Bearer '+await token()}})}catch(e){}
+ clearTimeout(syncT);setSes(null);setBase(null);S=defState();try{localStorage.removeItem(KEY)}catch(e){}lsSet('vn_note','');cState='';tab='roj';cur=todayISO();goGate('login')}
 addEventListener('online',()=>later(300));
 document.addEventListener('visibilitychange',()=>{if(ses){if(document.hidden){if(dirty())sync()}else later(300)}});
 
@@ -580,8 +607,8 @@ document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
  const r=e.target.closest('[data-row]');if(r){openRow(+r.dataset.row);return}
  const a=e.target.closest('[data-act]');if(!a)return;
  const F={prev:()=>{cur=addD(cur,-1);render()},next:()=>{cur=addD(cur,1);render()},add:()=>openRow(null),note:openNote,
-  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,sharebk,ghon,ghoff,demo,wipe,login,logout,
-  chg:()=>{const b=a.dataset.b;if(partnerUsed(b)&&!confirm(`${b} च्या जुन्या बिलांची आणि बाकीची रक्कमही बदलेल. बदलायचे?`))return;const c=S.settings.charge||[];S.settings.charge=c.includes(b)?c.filter(x=>x!==b):c.concat(b);save();render()}}[a.dataset.act];if(F)F()});
+  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,sharebk,ghon,ghoff,wipe,logout,forgot,back,eye,
+  chg:()=>{const b=a.dataset.b;if(partnerUsed(b)&&!confirm(`${b} च्या जुन्या बिलांची आणि बाकीची रक्कमही बदलेल. बदलायचे?`))return;const c=S.settings.charge||[];S.settings.charge=c.includes(b)?c.filter(x=>x!==b):c.concat(b);save();render()}}[a.dataset.act];if(F)F(a)});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))return;
  if(t.id==='dpick'){if(t.value){cur=t.value;render()}return}
  if(t.id==='rest'){if(t.files[0])restore(t.files[0]);return}
@@ -589,7 +616,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))r
  if(t.dataset.s==='partners'){const c=cleanPartners(t.value);S.settings.partners=c.txt;save();render();if(c.msg.length)toast(c.msg.join(' · '),6000);return}
  if(t.dataset.s){const k=t.dataset.s;S.settings[k]=NUMK.includes(k)?(num(t.value)??0):t.value;save();render();return}
  if(t.dataset.o){const k=t.dataset.o;setPath(S.opening,k,k==='date'?t.value:num(t.value));save();render()}});
-render();later(300);
+document.addEventListener('submit',e=>{if(e.target.id==='gform'){e.preventDefault();submitGate()}});
+addEventListener('hashchange',()=>{readLink();if(!ses||rec)render()});
+readLink();render();later(300);
 </script>
 </body>
 </html>
