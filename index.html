@@ -514,8 +514,12 @@ const busy=()=>sh.classList.contains('on')||PRINT||/^(INPUT|TEXTAREA)$/.test((do
 const CT={ok:'☁️ क्लाउडमध्ये जतन झाले',run:'☁️ जतन होत आहे…',off:'📱 फोनमध्ये जतन आहे — इंटरनेट आल्यावर क्लाउडवर जाईल',err:'⚠️ क्लाउडमध्ये जतन झाले नाही — फोनमध्ये आहे'};
 function setC(x){cState=x;document.querySelectorAll('.cst').forEach(e=>e.textContent=CT[x]||'')}
 const cloudLine=()=>!SB_KEY?'':ses?`<div class="cst">${CT[cState]||''}</div>`:`<div class="banner"><span>☁️ डेटा फक्त या फोनमध्ये आहे</span><button class="btn sm" data-tab="set">लॉगिन करा</button></div>`;
-const cloudSet=()=>!SB_KEY?'':`<h3>☁️ क्लाउड</h3>`+(ses?`<p class="hint">लॉगिन: ${esc(ses.email)}</p><p class="hint cst">${CT[cState]||''}</p><button class="btn big" data-act="logout">लॉगआउट</button>`
- :`<p class="hint">लॉगिन केल्यावर सर्व नोंदी आपोआप क्लाउडमध्ये जतन होतील.</p><button class="btn big pri" data-act="google">Google ने लॉगिन करा</button><details><summary class="hint">किंवा ईमेल आणि पासवर्डने</summary><label class="sf">ईमेल<input class="fi" id="c_em" type="email" autocomplete="username"></label><label class="sf">पासवर्ड<input class="fi" id="c_pw" type="password" autocomplete="current-password"></label><button class="btn big" data-act="login">लॉगिन करा</button></details>`);
+const cloudSet=()=>!SB_KEY?'':`<h3>☁️ क्लाउड</h3>`+(ses?`<p class="hint">लॉगिन: ${esc(mailToId(ses.email))}</p><p class="hint cst">${CT[cState]||''}</p><button class="btn big" data-act="logout">लॉगआउट</button>`
+ :`<p class="hint">लॉगिन केल्यावर सर्व नोंदी आपोआप क्लाउडमध्ये जतन होतील.</p><label class="sf">युजर आयडी<input class="fi" id="c_em" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label class="sf">पासवर्ड<input class="fi" id="c_pw" type="password" autocomplete="current-password"></label><button class="btn big pri" data-act="login">लॉगिन करा</button>`);
+/* Supabase logins need an email shape, so the user ID "vn" is stored there as vn@vnhishob.local; a full email also works */
+const ID_AT='@vnhishob.local';
+const idToMail=v=>{v=v.trim().toLowerCase();return !v||v.includes('@')?v:v+ID_AT};
+const mailToId=m=>m.endsWith(ID_AT)?m.slice(0,-ID_AT.length):m;
 
 async function http(path,o={}){const r=await fetch(SB_URL+path,{...o,cache:'no-store',headers:{apikey:SB_KEY,'Content-Type':'application/json',...(o.headers||{})}});
  const t=await r.text();if(!r.ok){const e=new Error(t.slice(0,200));e.status=r.status;throw e}return t?JSON.parse(t):null}
@@ -548,26 +552,10 @@ async function sync(){if(!SB_KEY||!ses)return;if(syncing){again=true;return}
  catch(e){if(e.gone){if(!busy())render();toast('पुन्हा लॉगिन करा. नोंदी फोनमध्ये सुरक्षित आहेत.',6000)}else{setC(e.status?'err':'off');later(30000)}}
  finally{syncing=false;if(again){again=false;later(500)}}}
 
-async function login(){const em=$('#c_em').value.trim(),pw=$('#c_pw').value;if(!em||!pw){toast('ईमेल आणि पासवर्ड भरा');return}
+async function login(){const em=idToMail($('#c_em').value),pw=$('#c_pw').value;if(!em||!pw){toast('युजर आयडी आणि पासवर्ड भरा');return}
  toast('लॉगिन होत आहे…');let ns;
  try{ns=toSes(await http('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})}))}
- catch(e){toast(e.status===400?'ईमेल किंवा पासवर्ड चुकीचा आहे':e.status?'लॉगिन झाले नाही ('+e.status+')':'इंटरनेट नाही',5000);return}
- return enter(ns)}
-
-/* Google sign-in through Supabase (PKCE): leaves for Google, comes back here with ?code= */
-const b64u=by=>btoa(String.fromCharCode(...by)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const goTo=u=>{location.href=u};
-async function google(){toast('Google उघडत आहे…');
- try{const st=await http('/auth/v1/settings');if(!(st.external&&st.external.google)){toast('Google लॉगिन अजून Supabase मध्ये सुरू केलेले नाही',6000);return}
-  const v=b64u(crypto.getRandomValues(new Uint8Array(48)));const ch=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));lsSet('vn_pkce',v);
-  goTo(SB_URL+'/auth/v1/authorize?'+new URLSearchParams({provider:'google',redirect_to:location.origin+location.pathname,code_challenge:ch,code_challenge_method:'s256',prompt:'select_account'}))}
- catch(e){toast(e.status?'Google लॉगिन झाले नाही ('+e.status+')':'इंटरनेट नाही',5000)}}
-async function googleBack(){const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));const code=q.get('code'),err=q.get('error')||h.get('error');if(!code&&!err)return;
- const why=q.get('error_description')||h.get('error_description')||err;history.replaceState(null,'',location.pathname);const v=lsGet('vn_pkce');lsSet('vn_pkce','');
- if(err){toast(/signups? not allowed/i.test(why)?'या Google खात्याला परवानगी नाही':'Google लॉगिन झाले नाही: '+why,7000);return}
- if(!v||ses)return;toast('लॉगिन होत आहे…');let ns;
- try{ns=toSes(await http('/auth/v1/token?grant_type=pkce',{method:'POST',body:JSON.stringify({auth_code:code,code_verifier:v})}))}
- catch(e){toast(e.status?'Google लॉगिन झाले नाही ('+e.status+'). पुन्हा प्रयत्न करा.':'इंटरनेट नाही. पुन्हा लॉगिन करा.',6000);return}
+ catch(e){toast(/email_not_confirmed/.test(e.message)?'हा युजर Supabase मध्ये अजून Confirm केलेला नाही':e.status===400?'युजर आयडी किंवा पासवर्ड चुकीचा आहे':e.status?'लॉगिन झाले नाही ('+e.status+')':'इंटरनेट नाही',5000);return}
  return enter(ns)}
 
 async function enter(ns){setSes(ns);
@@ -591,7 +579,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
  const r=e.target.closest('[data-row]');if(r){openRow(+r.dataset.row);return}
  const a=e.target.closest('[data-act]');if(!a)return;
  const F={prev:()=>{cur=addD(cur,-1);render()},next:()=>{cur=addD(cur,1);render()},add:()=>openRow(null),note:openNote,
-  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,sharebk,ghon,ghoff,demo,wipe,login,google,logout,
+  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,sharebk,ghon,ghoff,demo,wipe,login,logout,
   chg:()=>{const b=a.dataset.b;if(partnerUsed(b)&&!confirm(`${b} च्या जुन्या बिलांची आणि बाकीची रक्कमही बदलेल. बदलायचे?`))return;const c=S.settings.charge||[];S.settings.charge=c.includes(b)?c.filter(x=>x!==b):c.concat(b);save();render()}}[a.dataset.act];if(F)F()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))return;
  if(t.id==='dpick'){if(t.value){cur=t.value;render()}return}
@@ -600,7 +588,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))r
  if(t.dataset.s==='partners'){const c=cleanPartners(t.value);S.settings.partners=c.txt;save();render();if(c.msg.length)toast(c.msg.join(' · '),6000);return}
  if(t.dataset.s){const k=t.dataset.s;S.settings[k]=NUMK.includes(k)?(num(t.value)??0):t.value;save();render();return}
  if(t.dataset.o){const k=t.dataset.o;setPath(S.opening,k,k==='date'?t.value:num(t.value));save();render()}});
-render();later(300);googleBack();
+render();later(300);
 </script>
 </body>
 </html>
