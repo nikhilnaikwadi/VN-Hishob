@@ -157,18 +157,17 @@ body.prt .need{background:none!important}
 const KEY='vn_hishob_v1';
 const DAYS=['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
 const MONTHS=['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
-const BUY=['BLS','SS','W'];
-const BUYF={BLS:'b',SS:'ss',W:'w'};
+let BUY=[],BUYF={}; /* partner codes and their row fields, filled from settings by syncPartners() */
 const NUMK=['ham','mafiPct','mafiAdd','ssHam','ssMafiPct','usha','soma'];
 const H2C='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
 
 function defState(){return{
- settings:{name:'VN',sub:'भाजीपाला खरेदी-विक्री',phone:'',wName:'वाघुले',
+ settings:{name:'VN',sub:'भाजीपाला खरेदी-विक्री',phone:'',partners:'BLS=BLS\nSS=SS\nW=वाघुले',charge:['SS'],
   ham:14,mafiPct:7,mafiAdd:20,ssHam:15,ssMafiPct:6,usha:4,soma:3,
   items:'SM=शिमला\nKL=कारले\nJM=जाडी मिरची\nB=बैंगन\nBB=भरता बैंगन\nKD=काकडी\nHKD=हिरवी काकडी\nGL=गिलके\nGB=गावठी वांगी\nDH=दुधी\nDK=दोडके\nLB=लांबे वांगी',
   sups:'H=हरिओम\nSB=शिवभोला\nM=मातोश्री\nK=किसान\nBJ=बजरंग\nG=घाटणदेवी'},
  opening:{date:'',sup:{},buy:{}},days:{},lastBackup:''}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){const d=defState();return Object.assign(d,s,{settings:Object.assign(d.settings,s.settings),opening:Object.assign(d.opening,s.opening)})}}catch(e){}return defState()}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){const d=defState();const os=s.settings||{};if(!os.partners&&os.wName)d.settings.partners='BLS=BLS\nSS=SS\nW='+os.wName;return Object.assign(d,s,{settings:Object.assign(d.settings,s.settings),opening:Object.assign(d.opening,s.opening)})}}catch(e){}return defState()}
 let S=load();
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -178,6 +177,23 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 
 function kv(t){const o={};String(t||'').split('\n').forEach(l=>{const i=l.indexOf('=');const a=(i<0?l:l.slice(0,i)).trim().toUpperCase();if(a)o[a]=i<0?'':l.slice(i+1).trim()});return o}
 const items=()=>kv(S.settings.items), sups=()=>kv(S.settings.sups);
+const partners=()=>kv(S.settings.partners);
+const bField=b=>({BLS:'b',SS:'ss',W:'w'}[b]||'p_'+b);
+function syncPartners(){BUY=Object.keys(partners());BUYF={};BUY.forEach(b=>BUYF[b]=bField(b))}
+const bShort=b=>b==='BLS'?'B':b;
+const bName=b=>partners()[b]||b;
+const bLabel=b=>bName(b)===b?b:`${bName(b)} (${b})`;
+const charged=b=>(S.settings.charge||[]).includes(b); /* purchase rate + hamali + mafi, like SS */
+const mafiKey=b=>b==='SS'?'ssMafiOv':'mafiB.'+b;
+const mafiOf=(d,b)=>b==='SS'?d.ssMafiOv:(d.mafiB||{})[b];
+function partnerUsed(b){const f=bField(b);return !!Number(S.opening.buy[b])||Object.values(S.days).some(d=>(d.rows||[]).some(r=>Number(r[f]))||Number((d.jama||{})[b]))}
+function cleanPartners(txt){const out={},msg=[];
+ Object.entries(kv(txt)).forEach(([c,n])=>{const k=c.replace(/[^A-Z]/g,'');
+  if(!k||k.length>5||k==='B'){msg.push(`"${c}" चालणार नाही — कोड १ ते ५ इंग्रजी अक्षरे (B = BLS)`);return}out[k]=n||k});
+ BUY.forEach(b=>{if(!(b in out)&&partnerUsed(b)){out[b]=bName(b);msg.push(`${b} काढता येत नाही — त्याच्या नोंदी आहेत`)}});
+ if(!Object.keys(out).length)return{txt:S.settings.partners,msg};
+ return{txt:Object.entries(out).map(([k,n])=>k+'='+n).join('\n'),msg}}
+syncPartners();
 
 /* ===================== helpers ===================== */
 const $=s=>document.querySelector(s);
@@ -195,7 +211,7 @@ const num=v=>{if(v===''||v==null)return null;const n=+String(v).replace(/,/g,'')
 const inr=n=>n==null?'':Math.round(n).toLocaleString('en-IN');
 const f2=n=>n==null?'':(+n).toFixed(2);
 const qf=q=>{if(q==null||q==='')return'';q=+q;const w=Math.floor(q),f=q-w;if(Math.abs(f-.5)<1e-9)return (w||'')+'½';return String(Math.round(q*100)/100)};
-const splitTxt=r=>BUY.map(b=>num(r[BUYF[b]])?`${b==='BLS'?'B':b}/${qf(num(r[BUYF[b]]))}`:'').filter(Boolean).join(' ');
+const splitTxt=r=>BUY.map(b=>num(r[BUYF[b]])?`${bShort(b)}/${qf(num(r[BUYF[b]]))}`:'').filter(Boolean).join(' ');
 function setPath(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++){x=x[ks[i]]=x[ks[i]]&&typeof x[ks[i]]==='object'?x[ks[i]]:{}}const l=ks[ks.length-1];if(v==null||v==='')delete x[l];else x[l]=v}
 
 let cur=todayISO(), tab='roj', PRINT=false;
@@ -217,7 +233,7 @@ function roj(k){const d=peek(k)||{rows:[]};const s=S.settings;let qty=0,amt=0,cr
 function lines(k,b){const d=peek(k);if(!d||!d.rows)return[];const f=BUYF[b];const ov=(d.bill&&d.bill[b])||{};const out=[];
  d.rows.forEach(r=>{const sq=num(r[f]);const o=ov[r.id]||{};const q=o.qty!=null?o.qty:sq;if(!q&&!sq)return;
   let rate=null,autoRate=false,amt=null;
-  if(b==='SS'){const ra=rRate(r);autoRate=o.rate==null;rate=o.rate!=null?o.rate:(ra==null?null:Math.round(ra));
+  if(charged(b)){const ra=rRate(r);autoRate=o.rate==null;rate=o.rate!=null?o.rate:(ra==null?null:Math.round(ra));
    if(o.rate==null&&q===num(r.qty)&&rAmt(r)!=null)amt=rAmt(r);
    else{const rr=o.rate!=null?o.rate:ra;amt=rr!=null?Math.round((q||0)*rr):null}}
   else{rate=o.rate!=null?o.rate:null;amt=rate!=null?Math.round((q||0)*rate):null}
@@ -225,8 +241,8 @@ function lines(k,b){const d=peek(k);if(!d||!d.rows)return[];const f=BUYF[b];cons
  return out}
 function bill(k,b){const L=lines(k,b);let q=0,a=0,cr=0,miss=0;L.forEach(l=>{q+=l.q;cr+=Math.ceil(l.q);if(l.amt==null)miss++;else a+=l.amt});
  let ham=0,mafi=0,total=a;
- if(b==='SS'&&L.length){const s=S.settings,d=peek(k);ham=cr*num(s.ssHam);
-  if(d.ssMafiOv!=null){mafi=d.ssMafiOv;total=a+ham+mafi}
+ if(charged(b)&&L.length){const s=S.settings,mo=mafiOf(peek(k),b);ham=cr*num(s.ssHam);
+  if(mo!=null){mafi=mo;total=a+ham+mafi}
   else{total=Math.ceil((a+ham+Math.round(a*num(s.ssMafiPct)/100))/10)*10;mafi=total-a-ham}}
  return{L,q,a,ham,mafi,total,miss}}
 
@@ -255,7 +271,8 @@ function rRoj(){const d=getDay(cur),c=roj(cur),s=S.settings;
    <span class="n">${rt!=null?Math.round(rt):NEED}</span>
    <span class="n">${a!=null?a:NEED}</span>
    <span class="sp">${bad?`<i class="need">${sp||'B/SS ?'}</i>`:sp}${r.note?` <small>(${esc(r.note)})</small>`:''}</span></div>`}).join('');
- const bl=bill(cur,'BLS'),ss=bill(cur,'SS'),w=bill(cur,'W');const sales=bl.total+ss.total+w.total;const anyMiss=bl.miss||w.miss||c.miss;
+ const bills=BUY.map(b=>({b,...bill(cur,b)}));const sales=bills.reduce((t,x)=>t+x.total,0);const billMiss=bills.some(x=>x.miss),anyMiss=billMiss||c.miss;
+ const saleRows=bills.filter(x=>x.L.length||x.b==='BLS'||x.b==='SS').map(x=>`<div class="ln"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(bName(x.b))}</span><span>${x.L.length?inr(x.total):'—'}${x.miss?' '+NEED:''}</span></div>`).join('');
  let tp=0,tv=0,tpd=0,tn=0;
  const led=Object.keys(sups()).map(sc=>{const pv=supPrev(cur,sc),pt=num(d.patti[sc]),pd=num(d.paid[sc]);const nw=pv+(pt||0)-(pd||0);tp+=pt||0;tv+=pv;tpd+=pd||0;tn+=nw;
   return `<div class="lr hw"><span>${esc(sc)}</span><span>${inp('patti.'+sc,pt??'','')}</span><span>${f2(pv)}</span><span>${inp('paid.'+sc,pd??'','')}</span><span>${f2(nw)}</span></div>`}).join('');
@@ -276,25 +293,23 @@ function rRoj(){const d=getDay(cur),c=roj(cur),s=S.settings;
    <div class="ln"><span>उषाबाई</span><span>${c.usha}</span></div>
    <div class="ln"><span>सोमा</span><span>${c.soma}</span></div>
    <div class="ln"><span></span><span class="ov">${c.usha+c.soma}</span></div>
-   <div class="ln"><span>BLS</span><span>${bl.L.length?inr(bl.total):'—'}${bl.miss?' '+NEED:''}</span></div>
-   <div class="ln"><span>SS</span><span>${ss.L.length?inr(ss.total):'—'}</span></div>
-   ${w.L.length?`<div class="ln"><span>${esc(s.wName)}</span><span>${inr(w.total)}${w.miss?' '+NEED:''}</span></div>`:''}
+   ${saleRows}
    <div class="ln"><span></span><span class="ov">${inr(sales)}</span></div>
    <div class="ln"><span><small>नफा</small></span><span class="box">${anyMiss?NEED:inr(sales-c.total)}</span></div>
   </div>
  </div>
- ${bl.miss||w.miss?'<div class="empty" style="color:#a07b00">? = बिल पानावर BLS/W चा दर भरा</div>':''}
+ ${billMiss?'<div class="empty" style="color:#a07b00">? = बिल पानावर दर भरा</div>':''}
  <div class="led"><div class="lr lhd"><span></span><span>आजची पट्टी</span><span>मागील</span><span>दिले</span><span>बाकी</span></div>${led}
  <div class="lr hw"><span></span><span class="ov">${f2(tp)}</span><span class="ov">${f2(tv)}</span><span class="ov">${tpd?f2(tpd):''}</span><span class="ov">${f2(tn)}</span></div></div>
  </div></div>`+acts(['add','note'].concat(anyAuto?['okall']:[],['share','print']))}
 
 /* ===================== Bill ===================== */
-function slip(b){const s=S.settings,d=getDay(cur),c=bill(cur,b);if(b==='W'&&!c.L.length)return'';const prev=buyPrev(cur,b);const name=b==='W'?s.wName:b;
- const L=c.L.map(l=>`<div class="sl hw"><span>${esc(l.item)}</span><span>${inp(`bill.${b}.${l.id}.qty`,l.qAuto?'':l.q,l.qAuto?qf(l.q):'','')}</span><span>×</span><span>${b==='SS'
-   ?inp(`bill.SS.${l.id}.rate`,l.autoRate?'':l.rate,l.autoRate?(l.rate??''):'','')
+function slip(b){const d=getDay(cur),c=bill(cur,b),chg=charged(b);if(b!=='BLS'&&b!=='SS'&&!c.L.length)return'';const prev=buyPrev(cur,b);const name=bName(b);
+ const L=c.L.map(l=>`<div class="sl hw"><span>${esc(l.item)}</span><span>${inp(`bill.${b}.${l.id}.qty`,l.qAuto?'':l.q,l.qAuto?qf(l.q):'','')}</span><span>×</span><span>${chg
+   ?inp(`bill.${b}.${l.id}.rate`,l.autoRate?'':l.rate,l.autoRate?(l.rate??''):'','')
    :inp(`bill.${b}.${l.id}.rate`,l.rate??'','',l.rate==null?'need':'')}</span><span class="n">${l.amt!=null?l.amt:NEED}</span></div>`).join('');
- const ssx=b==='SS'&&c.L.length?`<div class="sr hw"><small>हमाली</small><span class="w">${inr(c.ham)}</span></div>
-  <div class="sr hw"><small>माफी</small><span class="w">${inp('ssMafiOv',d.ssMafiOv??'',inr(c.mafi),'')}</span></div>
+ const ssx=chg&&c.L.length?`<div class="sr hw"><small>हमाली</small><span class="w">${inr(c.ham)}</span></div>
+  <div class="sr hw"><small>माफी</small><span class="w">${inp(mafiKey(b),mafiOf(d,b)??'',inr(c.mafi),'')}</span></div>
   <div class="sr hw"><span class="w ov">${inr(c.total)}</span></div>`:'';
  return `<div class="slip"><div class="holes"></div><div class="st hw">${esc(name)}</div>${L||'<div class="hint">आज नोंद नाही</div>'}
  <div class="sr hw"><span class="q ov">${qf(c.q)}</span><span class="w ov">${inr(c.a)}${c.miss?' '+NEED:''}</span></div>${ssx}
@@ -332,14 +347,17 @@ function rSoma(){const d=dOf(cur),y=d.getFullYear(),m=d.getMonth();const last=ne
 function rSet(){const s=S.settings,o=S.opening;
  const f=(k,l)=>`<label class="sf">${l}<input class="fi" data-s="${k}" value="${esc(s[k])}" ${NUMK.includes(k)?'inputmode="decimal"':''}></label>`;
  return `<div class="setp"><h2>⚙️ सेटिंग</h2>
- <h3>लेटरहेड</h3>${f('name','नाव')}${f('sub','व्यवसाय')}${f('phone','फोन')}${f('wName','W चे नाव')}
- <h3>दर</h3>${f('ham','हमाली (रोज) ₹ प्रति नग')}${f('mafiPct','माफी (रोज) %')}${f('mafiAdd','माफी वर अधिक ₹')}${f('ssHam','हमाली (SS) ₹ प्रति नग')}${f('ssMafiPct','माफी (SS) %')}${f('usha','उषाबाई ₹ प्रति नग')}${f('soma','सोमा ₹ प्रति नग')}
+ <h3>लेटरहेड</h3>${f('name','नाव')}${f('sub','व्यवसाय')}${f('phone','फोन')}
+ <h3>दर</h3>${f('ham','हमाली (रोज) ₹ प्रति नग')}${f('mafiPct','माफी (रोज) %')}${f('mafiAdd','माफी वर अधिक ₹')}${f('ssHam',`हमाली (बिल: ${esc(BUY.filter(charged).join(', ')||'—')}) ₹ प्रति नग`)}${f('ssMafiPct',`माफी (बिल: ${esc(BUY.filter(charged).join(', ')||'—')}) %`)}${f('usha','उषाबाई ₹ प्रति नग')}${f('soma','सोमा ₹ प्रति नग')}
  <h3>सुरुवातीची बाकी</h3><p class="hint">ॲप वापरायला सुरुवात करण्याच्या आदल्या दिवसाची नक्की बाकी भरा.</p>
  <label class="sf">कोणत्या तारखेपासून<input class="fi" type="date" data-o="date" value="${o.date||''}"></label>
- ${BUY.map(b=>`<label class="sf">${b==='W'?esc(s.wName)+' (W)':b} कडून येणे<input class="fi" inputmode="decimal" data-o="buy.${b}" value="${o.buy[b]??''}"></label>`).join('')}
+ ${BUY.map(b=>`<label class="sf">${esc(bLabel(b))} कडून येणे<input class="fi" inputmode="decimal" data-o="buy.${b}" value="${o.buy[b]??''}"></label>`).join('')}
  ${Object.entries(sups()).map(([c,n])=>`<label class="sf">${esc(c)} (${esc(n)}) ला देणे<input class="fi" inputmode="decimal" data-o="sup.${esc(c)}" value="${o.sup[c]??''}"></label>`).join('')}
  <h3>माल कोड</h3><p class="hint">एका ओळीत एक: कोड=नाव</p><textarea data-s="items" rows="8">${esc(s.items)}</textarea>
  <h3>पुरवठादार कोड</h3><textarea data-s="sups" rows="6">${esc(s.sups)}</textarea>
+ <h3>व्यापारी (भागीदार) कोड</h3><p class="hint">एका ओळीत एक: कोड=नाव. कोड इंग्रजीत, १ ते ५ अक्षरे. उदा. RK=राजू</p><textarea data-s="partners" rows="5">${esc(s.partners)}</textarea>
+ <p class="hint"><b>बिलात हमाली + माफी कोणाला लावायची?</b> हिरवा = खरेदी दर + हमाली + माफी (SS सारखे). पांढरा = बिलात दर स्वतः भरायचा (BLS सारखे).</p>
+ <div class="chips">${BUY.map(b=>`<button class="chip ${charged(b)?'on':''}" data-act="chg" data-b="${b}"><b>${b}</b><small>${esc(bName(b))}</small></button>`).join('')}</div>
  <h3>बॅकअप</h3><p class="hint">रोज एकदा बॅकअप WhatsApp वर (स्वतःला) पाठवा. फोन बदलला तरी डेटा परत आणता येईल.</p>
  <button class="btn big pri" data-act="backup">📤 बॅकअप पाठवा</button>
  <label class="btn big">📥 बॅकअप परत आणा<input type="file" id="rest" accept=".json,application/json" hidden></label>
@@ -348,7 +366,7 @@ function rSet(){const s=S.settings,o=S.opening;
 
 /* ===================== render ===================== */
 const app=$('#app');
-function render(){document.body.classList.toggle('prt',PRINT);app.innerHTML=({roj:rRoj,bill:rBill,udh:rUdh,usha:rUsha,soma:rSoma,set:rSet}[tab])();
+function render(){syncPartners();document.body.classList.toggle('prt',PRINT);app.innerHTML=({roj:rRoj,bill:rBill,udh:rUdh,usha:rUsha,soma:rSoma,set:rSet}[tab])();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab))}
 
 /* ===================== row editor ===================== */
@@ -369,27 +387,25 @@ function openRow(i){const d=getDay(cur);const isNew=i==null;const r=isNew?newRow
  <label>रक्कम<input class="fi" id="f_amt" inputmode="decimal" value="${r.basis==='amt'?(r.amt??''):''}"></label></div>
  <div class="hint">दर भरा किंवा रक्कम भरा — दुसरे आपोआप होईल.</div>
  <div class="lbl">कोणाला किती नग</div>
- <div class="g3"><label>B (BLS)<input class="fi" id="f_b" inputmode="decimal" value="${r.b??''}"></label>
- <label>SS<input class="fi" id="f_ss" inputmode="decimal" value="${r.ss??''}"></label>
- <label>W<input class="fi" id="f_w" inputmode="decimal" value="${r.w??''}"></label></div>
- <div class="chips"><button type="button" class="chip" data-all="b">सर्व B</button><button type="button" class="chip" data-all="ss">सर्व SS</button><button type="button" class="chip" data-all="w">सर्व W</button></div>
+ <div class="g3">${BUY.map(b=>`<label>${bShort(b)}${b==='SS'?'':` (${esc(bName(b))})`}<input class="fi" id="f_${BUYF[b]}" inputmode="decimal" value="${r[BUYF[b]]??''}"></label>`).join('')}</div>
+ <div class="chips">${BUY.map(b=>`<button type="button" class="chip" data-all="${BUYF[b]}">सर्व ${bShort(b)}</button>`).join('')}</div>
  <div id="f_hint" class="hint"></div>
  <label class="ck"><input type="checkbox" id="f_tick" ${r.tick?'checked':''}> ✓ पट्टी आली</label>
  <input class="fi" id="f_note" placeholder="टीप (ऐच्छिक, उदा. N)" value="${esc(r.note||'')}">
  <div class="row2">${isNew?'':'<button class="btn danger" id="f_del">हटवा</button>'}<button class="btn" data-close>रद्द</button><button class="btn pri" id="f_save">जतन</button></div>`);
- const q=$('#f_qty'),ra=$('#f_rate'),am=$('#f_amt'),F=x=>$('#f_'+x);
+ const q=$('#f_qty'),ra=$('#f_rate'),am=$('#f_amt'),F=x=>$('#f_'+x);const PF=BUY.map(b=>BUYF[b]),hasSS=BUY.includes('SS');
  const upd=()=>{const Q=num(q.value);if(r.basis==='rate'){am.placeholder=Q!=null&&num(ra.value)!=null?Math.round(Q*num(ra.value)):'';ra.placeholder=''}
   else{ra.placeholder=Q&&num(am.value)!=null?Math.round(num(am.value)/Q):'';am.placeholder=''}
-  const s=['b','ss','w'].reduce((t,f)=>t+(num(F(f).value)||0),0);
-  F('hint').textContent=Q==null?'':(Math.abs(Q-s)<1e-6?'✓ वाटणी बरोबर':(s===0?'B / SS / W किती ते भरा':`वाटणी ${qf(s)} / ${qf(Q)} — ${Q-s>0?'उरले '+qf(Q-s)+' (SS मध्ये जातील)':'जास्त झाले'}`))};
- ra.oninput=()=>{r.basis='rate';am.value='';upd()};am.oninput=()=>{r.basis='amt';ra.value='';upd()};q.oninput=upd;['b','ss','w'].forEach(f=>F(f).oninput=upd);
+  const s=PF.reduce((t,f)=>t+(num(F(f).value)||0),0);
+  F('hint').textContent=Q==null?'':(Math.abs(Q-s)<1e-6?'✓ वाटणी बरोबर':(s===0?'कोणाला किती ते भरा':`वाटणी ${qf(s)} / ${qf(Q)} — ${Q-s>0?'उरले '+qf(Q-s)+(hasSS&&num(F('ss').value)==null?' (SS मध्ये जातील)':''):'जास्त झाले'}`))};
+ ra.oninput=()=>{r.basis='rate';am.value='';upd()};am.oninput=()=>{r.basis='amt';ra.value='';upd()};q.oninput=upd;PF.forEach(f=>F(f).oninput=upd);
  F('item').oninput=()=>{r.item='';sh.querySelectorAll('[data-ck=item]').forEach(b=>b.classList.remove('on'))};upd();
  sh.querySelector('.card').addEventListener('click',e=>{const c=e.target.closest('[data-ck]');if(c){r[c.dataset.ck]=c.dataset.v;sh.querySelectorAll(`[data-ck=${c.dataset.ck}]`).forEach(b=>b.classList.toggle('on',b===c));if(c.dataset.ck==='item')F('item').value='';return}
-  const a=e.target.closest('[data-all]');if(a){['b','ss','w'].forEach(f=>F(f).value=f===a.dataset.all?q.value:'');upd()}});
+  const a=e.target.closest('[data-all]');if(a){PF.forEach(f=>F(f).value=f===a.dataset.all?q.value:'');upd()}});
  F('save').onclick=()=>{const it=F('item').value.trim().toUpperCase();if(it)r.item=it;
   r.qty=num(q.value);r.rate=num(ra.value);r.amt=num(am.value);if(r.basis==='rate'&&r.rate==null&&r.amt!=null)r.basis='amt';if(r.basis==='amt'&&r.amt==null&&r.rate!=null)r.basis='rate';
-  r.b=num(F('b').value);r.ss=num(F('ss').value);r.w=num(F('w').value);
-  if(r.qty!=null&&r.ss==null&&(r.b!=null||r.w!=null)){const rest=r.qty-(r.b||0)-(r.w||0);if(rest>0)r.ss=rest}
+  PF.forEach(f=>r[f]=num(F(f).value));
+  if(hasSS&&r.qty!=null&&r.ss==null&&PF.some(f=>r[f]!=null)){const rest=r.qty-PF.reduce((t,f)=>t+(r[f]||0),0);if(rest>0)r.ss=rest}
   r.tick=F('tick').checked;r.note=F('note').value.trim();r.auto=false;
   if(isNew)d.rows.push(r);else d.rows[i]=r;save();closeSheet();render()};
  if(!isNew)F('del').onclick=()=>{if(confirm('ही नोंद हटवायची?')){d.rows.splice(i,1);save();closeSheet();render()}}}
@@ -398,7 +414,7 @@ function openRow(i){const d=getDay(cur);const isNew=i==null;const r=isNew?newRow
 function parseLine(line){let t=line.toUpperCase().replace(/[×*+]/g,'X').replace(/½/g,'.5').replace(/[|\\]/g,'/').replace(/\s*\/\s*/g,'/').replace(/(\d)\s*X\s*(\d)/g,'$1X$2').replace(/\s+/g,' ').trim();
  if(!t)return null;const SP=Object.keys(sups());const tk=t.split(' ');const r=newRow();r.auto=true;r.src=line.trim();
  let i=0;if(SP.includes(tk[i])){r.sup=tk[i];i++}
- if(tk[i]&&/^[A-Z]+$/.test(tk[i])&&!/^(SS|BLS|W)$/.test(tk[i])){r.item=tk[i];i++}
+ if(tk[i]&&/^[A-Z]+$/.test(tk[i])&&(tk[i] in items()||!BUY.includes(tk[i]))){r.item=tk[i];i++}
  const rest=tk.slice(i).join(' ');
  const m=rest.match(/^(\d+(?:\.\d+)?)(X|\/)(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?/);
  if(!m){r.err='नग / दर समजले नाही — दुरुस्त करा';return r}
@@ -406,8 +422,8 @@ function parseLine(line){let t=line.toUpperCase().replace(/[×*+]/g,'X').replace
  if(m[2]==='X'){r.basis='rate';r.rate=c}
  else if(m[4]){r.basis='amt';r.amt=Math.round(+m[4]*a/c);r.note=`${qf(a)}/${qf(c)}/${m[4]}`}
  else{r.amb=c;if(c>=700&&c/a>=100){r.basis='amt';r.amt=c}else{r.basis='rate';r.rate=c}}
- const tail=rest.slice(m[0].length);const re=/(BLS|SS|B|W)\/?(\d+(?:\.\d+)?)?/g;let x;const given=[],blank=[];
- while((x=re.exec(tail))){const f=BUYF[x[1]==='B'?'BLS':x[1]];if(x[2]!=null){r[f]=+x[2];given.push(f)}else blank.push(f)}
+ const tail=rest.slice(m[0].length);const re=/([A-Z]+)\/?(\d+(?:\.\d+)?)?/g;let x;const given=[],blank=[];
+ while((x=re.exec(tail))){const f=BUYF[x[1]==='B'?'BLS':x[1]];if(!f){r.err=`"${x[1]}" हा व्यापारी कोड सेटिंगमध्ये नाही`;continue}if(x[2]!=null){r[f]=+x[2];given.push(f)}else blank.push(f)}
  if(blank.length===1){const s=given.reduce((t,f)=>t+r[f],0);if(a-s>0)r[blank[0]]=a-s}
  return r}
 
@@ -463,11 +479,13 @@ document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
  const r=e.target.closest('[data-row]');if(r){openRow(+r.dataset.row);return}
  const a=e.target.closest('[data-act]');if(!a)return;
  const F={prev:()=>{cur=addD(cur,-1);render()},next:()=>{cur=addD(cur,1);render()},add:()=>openRow(null),note:openNote,
-  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,demo,wipe}[a.dataset.act];if(F)F()});
+  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,demo,wipe,
+  chg:()=>{const b=a.dataset.b;if(partnerUsed(b)&&!confirm(`${b} च्या जुन्या बिलांची आणि बाकीची रक्कमही बदलेल. बदलायचे?`))return;const c=S.settings.charge||[];S.settings.charge=c.includes(b)?c.filter(x=>x!==b):c.concat(b);save();render()}}[a.dataset.act];if(F)F()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))return;
  if(t.id==='dpick'){if(t.value){cur=t.value;render()}return}
  if(t.id==='rest'){if(t.files[0])restore(t.files[0]);return}
  if(t.dataset.p){setPath(getDay(t.dataset.k||cur),t.dataset.p,num(t.value));save();render();return}
+ if(t.dataset.s==='partners'){const c=cleanPartners(t.value);S.settings.partners=c.txt;save();render();if(c.msg.length)toast(c.msg.join(' · '),6000);return}
  if(t.dataset.s){const k=t.dataset.s;S.settings[k]=NUMK.includes(k)?(num(t.value)??0):t.value;save();render();return}
  if(t.dataset.o){const k=t.dataset.o;setPath(S.opening,k,k==='date'?t.value:num(t.value));save();render()}});
 render();
