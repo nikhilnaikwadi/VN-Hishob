@@ -45,10 +45,11 @@ Buyer codes use 1 to 5 English letters. For each buyer you also choose how the b
 ## Your data
 
 - The app opens on a login page. Nothing can be seen or used without an email and password.
-- Entries are saved automatically to a private Supabase database. Each login can read only its own data, and nothing is saved in this public repository.
+- Entries are saved automatically to a private Supabase database. All approved logins share one notebook, and nothing is saved in this public repository.
+- Two people can work at the same time. The app picks up the other person's entries within about 30 seconds.
 - If the connection drops while the app is open, entries wait on the phone and are sent when it returns. Logging out clears them from the phone.
 - To use another phone, log in there with the same email.
-- There is no public sign-up. The owner creates users in Supabase under **Authentication > Users**.
+- There is no public sign-up. The owner creates users in Supabase under **Authentication > Users**, then approves them with the last statement in `supabase_setup.sql`.
 - **Forgot password** emails a reset link through Supabase. Its built-in email only reaches members of the Supabase team, so other addresses need custom SMTP set up in Supabase.
 - Optional: connect a **private** GitHub repository under **सेटिंग → बॅकअप**. Each tap on the backup button then adds a dated file to its `backups` folder. The app refuses to upload to a public repository. The access token stays in that browser only.
 - To go back to an older version, download its file and open it with **📥 बॅकअप परत आणा**.

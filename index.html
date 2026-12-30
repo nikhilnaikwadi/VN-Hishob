@@ -182,7 +182,7 @@ let S=load();
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let saveWarned=false;
-function save(){later(1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('या ब्राउझरमध्ये डेटा जतन होत नाही. फाइल Chrome मध्ये उघडा.')}}}
+function save(){later(1500);keepBase();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('या ब्राउझरमध्ये डेटा जतन होत नाही. फाइल Chrome मध्ये उघडा.')}}}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 function kv(t){const o={};String(t||'').split('\n').forEach(l=>{const i=l.indexOf('=');const a=(i<0?l:l.slice(0,i)).trim().toUpperCase();if(a)o[a]=i<0?'':l.slice(i+1).trim()});return o}
@@ -493,23 +493,19 @@ async function sharebk(){const name=`VN_backup_${todayISO()}.json`;const blob=ne
  catch(e){if(e.name!=='AbortError'){dl(blob,name);S.lastBackup=todayISO();save();render()}}}
 function restore(file){const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(rd.result);if(!s.days)throw new Error('ही बॅकअप फाइल नाही');
   if(!confirm('बॅकअप परत आणायचा? सध्याचा डेटा बदलला जाईल.'))return;S=hydrate(s);save();render();toast('बॅकअप परत आला')}catch(e){alert('चूक: '+e.message)}};rd.readAsText(file)}
-function wipe(){if(confirm('फोनमधील आणि क्लाउडमधील सर्व डेटा कायमचा पुसायचा?')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
+function wipe(){if(confirm('सर्व डेटा कायमचा पुसायचा? दोन्ही लॉगिनमधून तो जाईल.')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
 
 /* ===================== cloud (Supabase) =====================
-   The phone copy is always saved first. The cloud holds one row per login: {rev, data}.
-   base = what this phone and the cloud last agreed on; comparing with it shows what changed here. */
+   The phone copy is always saved first. The cloud holds one notebook shared by all approved logins,
+   one row per day. base = what this phone and the cloud last agreed on; comparing with it shows what changed here. */
 const SB_URL='https://ulpiegmviqqwvdpciggn.supabase.co';
 const SB_KEY='sb_publishable_97F9-cG5t8Wm6d98n-0JBg_X4AC1GSF'; /* publishable key only; never the secret / service_role key */
 const jget=k=>{try{return JSON.parse(lsGet(k))}catch(e){return null}};
-let ses=jget('vn_ses'),base=jget('vn_base'),cState='',syncing=false,again=false,syncT;
+let ses=jget('vn_ses'),base=null,cState='',syncing=false,again=false,syncT;
 const setSes=v=>{ses=v;lsSet('vn_ses',v?JSON.stringify(v):'')};
-const setBase=v=>{base=v;lsSet('vn_base',v?JSON.stringify(v):'')};
 const hasVal=v=>v!=null&&v!==''&&(typeof v!=='object'||Object.values(v).some(hasVal));
 function prune(v){if(Array.isArray(v))return v.map(prune);if(v&&typeof v==='object'){const o={};for(const k in v)if(hasVal(v[k]))o[k]=prune(v[k]);return o}return v}
-function snap(s){const days={};Object.keys(s.days).sort().forEach(k=>{if(hasVal(s.days[k]))days[k]=prune(s.days[k])});return{settings:s.settings,opening:s.opening,days,lastBackup:s.lastBackup||''}}
-const snapS=s=>JSON.stringify(snap(s));
 const hasData=()=>hasVal(S.days)||hasVal(S.opening);
-const dirty=()=>!base||base.snap!==snapS(S);
 const busy=()=>sh.classList.contains('on')||PRINT||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
 const CT={ok:'☁️ क्लाउडमध्ये जतन झाले',run:'☁️ जतन होत आहे…',off:'📱 फोनमध्ये जतन आहे — इंटरनेट आल्यावर क्लाउडवर जाईल',err:'⚠️ क्लाउडमध्ये जतन झाले नाही — फोनमध्ये आहे'};
 function setC(x){cState=x;document.querySelectorAll('.cst').forEach(e=>e.textContent=CT[x]||'')}
@@ -560,36 +556,63 @@ const toSes=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_
 async function token(){if(ses.exp-Date.now()>60000)return ses.at;
  try{setSes(toSes(await http('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:ses.rt})})))}
  catch(e){if([400,401,403].includes(e.status)){setSes(null);e.gone=true}throw e}return ses.at}
-async function db(q,o={}){const a=await token();return http('/rest/v1/hishob'+q,{...o,headers:{Authorization:'Bearer '+a,Prefer:'return=representation',...(o.headers||{})}})}
-const getRow=async f=>(await db(`?select=${f}&user_id=eq.${ses.uid}`))[0];
-async function insertRow(){const s=snapS(S),uid=ses.uid;await db('?select=rev',{method:'POST',body:JSON.stringify({user_id:uid,rev:1,data:JSON.parse(s)})});setBase({uid,rev:1,snap:s})}
+async function db(q,o={}){const a=await token();return http('/rest/v1/'+q,{...o,headers:{Authorization:'Bearer '+a,Prefer:'return=representation',...(o.headers||{})}})}
 
-/* cloud changed elsewhere: keep what changed on this phone, take the rest from the cloud, day by day */
-function mergeIn(row){const srv=snap(hydrate(row.data)),old=JSON.parse(base.snap),mine=snap(S),J=JSON.stringify;const out={days:{}};
- ['settings','opening','lastBackup'].forEach(k=>out[k]=J(mine[k])!==J(old[k])?mine[k]:srv[k]);
- new Set([...Object.keys(srv.days),...Object.keys(mine.days)]).forEach(k=>{const v=J(mine.days[k])!==J(old.days[k])?mine.days[k]:srv.days[k];if(v)out.days[k]=v});
- S=hydrate(JSON.parse(J(out)));setBase({uid:ses.uid,rev:row.rev,snap:J(srv)});try{localStorage.setItem(KEY,J(S))}catch(e){}render()}
+/* the notebook in parts: settings, opening, day:YYYY-MM-DD */
+const C=v=>v===undefined?undefined:JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,i)=>(o[i]=x[i],o),{}):x);
+const clone=v=>v===undefined?v:JSON.parse(JSON.stringify(v));
+const norm=(k,v)=>k==='settings'?{...defState().settings,...v}:prune(v);
+function part(k){if(k==='settings')return S.settings;if(k==='opening')return prune(S.opening);const d=S.days[k.slice(4)];return hasVal(d)?prune(d):undefined}
+function setPart(k,v){v=clone(v);if(k==='settings')S.settings=v;else if(k==='opening')S.opening={...defState().opening,...v};else if(hasVal(v))S.days[k.slice(4)]=v;else delete S.days[k.slice(4)]}
+const mine=k=>{const v=part(k);return v===undefined&&base&&base.k[k]?{}:v};
+const changed=()=>[...new Set(['settings','opening',...Object.keys(S.days).map(d=>'day:'+d),...Object.keys(base.k)])].filter(k=>{const m=mine(k);return m!==undefined&&(!base.k[k]||C(m)!==C(base.k[k].d))});
+const dirty=()=>!base||changed().length>0;
+/* only parts not yet sent keep their old copy on the phone; the rest are the same as S */
+function setBase(v){base=v;keepBase()}
+function keepBase(){if(!base){lsSet('vn_book','');return}const ch=new Set(changed()),k={};for(const i in base.k)k[i]=ch.has(i)?[base.k[i].rev,base.k[i].d]:[base.k[i].rev];lsSet('vn_book',JSON.stringify({last:base.last,k}))}
+function store(){keepBase();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+(()=>{const b=jget('vn_book');lsSet('vn_base','');if(b&&b.k){base={last:b.last,k:{}};for(const i in b.k)base.k[i]={rev:b.k[i][0],d:clone(b.k[i].length>1?b.k[i][1]:part(i)||{})}}})();
 
+/* o = last agreed, m = this phone, t = cloud. Both people's changes are kept; if both changed the very same thing, this phone wins */
+function m3(o,m,t){if(C(m)===C(t)||C(m)===C(o))return t;if(C(t)===C(o))return m;
+ const rows=v=>Array.isArray(v)&&v.every(x=>x&&x.id);
+ if(rows(m)&&rows(t)){const by=v=>new Map((rows(v)?v:[]).map(x=>[x.id,x])),O=by(o),M=by(m),T=by(t);
+  return[...new Set([...T.keys(),...M.keys()])].map(i=>{const a=O.get(i),b=M.get(i),c=T.get(i);return C(b)===C(a)?c:C(c)===C(a)?b:o===undefined?c||b:b||c}).filter(Boolean)}
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ if(obj(m)&&obj(t)){const r={};new Set([...Object.keys(t),...Object.keys(m)]).forEach(k=>{const v=m3(obj(o)?o[k]:undefined,m[k],t[k]);if(v!==undefined)r[k]=v});return r}
+ return m===undefined?t:t===undefined?m:o===undefined?t:m}
+
+async function pull(){const out=[];let last=base.last;for(;;){const r=await db(`hishob_book?select=key,data,rev&rev=gt.${last}&order=rev&limit=500`);out.push(...r);if(r.length)last=r[r.length-1].rev;if(r.length<500)return out}}
+function take(list){let ch=false;list.forEach(r=>{const e=base.k[r.key];base.last=Math.max(base.last,r.rev);if(e&&e.rev>=r.rev)return;
+  const t=norm(r.key,r.data),m=mine(r.key),g=m3(e&&e.d,m,t);if(C(g)!==C(m)){setPart(r.key,g);ch=true}base.k[r.key]={rev:r.rev,d:clone(t)}});
+ store();return ch}
+/* returns false if someone else saved the same part first */
+async function push(){let ok=true;for(const k of changed()){const d=clone(mine(k)),e=base.k[k];let r;
+  try{r=e?await db(`hishob_book?select=rev&key=eq.${k}&rev=eq.${e.rev}`,{method:'PATCH',body:JSON.stringify({data:d})}):await db('hishob_book?select=rev',{method:'POST',body:JSON.stringify({key:k,data:d})})}
+  catch(x){if(x.status!==409)throw x;r=[]}
+  if(!base)return false;if(r&&r.length)base.k[k]={rev:r[0].rev,d};else ok=false}
+ store();return ok}
 function later(ms){if(!SB_KEY||!ses)return;clearTimeout(syncT);syncT=setTimeout(sync,ms)}
-async function sync(){if(!SB_KEY||!ses)return;if(syncing){again=true;return}
- if(!base||base.uid!==ses.uid){setSes(null);render();return}
+async function sync(){if(!ses||rec)return;if(syncing){again=true;return}
+ if(!base)base={last:0,k:{}};
  syncing=true;if(dirty())setC('run');
- try{let done=false;
-  for(let i=0;i<5&&!done;i++){const r=await getRow('rev');
-   if(!r){await insertRow();done=true}
-   else if(r.rev===base.rev){const s=snapS(S);if(s===base.snap){done=true;break}
-    const w=await db(`?select=rev&user_id=eq.${ses.uid}&rev=eq.${r.rev}`,{method:'PATCH',body:JSON.stringify({rev:r.rev+1,data:JSON.parse(s),updated_at:new Date().toISOString()})});
-    if(w&&w.length)setBase({uid:ses.uid,rev:r.rev+1,snap:s})}
-   else{if(busy())break;const full=await getRow('rev,data');if(busy())break;if(full)mergeIn(full)}}
-  if(done&&!dirty())setC('ok');else later(4000)}
+ try{let done=false,wait=false;
+  for(let i=0;i<4&&!done&&!wait;i++){const got=await pull();
+   if(got.some(r=>!(base.k[r.key]&&base.k[r.key].rev>=r.rev))&&busy()){wait=true;break}
+   if(take(got))render();done=await push()}
+  if(done&&!dirty())setC('ok');else if(wait||done)later(3000);else{setC('err');later(30000)}}
  catch(e){if(e.gone){if(!busy())render();toast('पुन्हा लॉगिन करा. नोंदी फोनमध्ये सुरक्षित आहेत.',6000)}else{setC(e.status?'err':'off');later(30000)}}
  finally{syncing=false;if(again){again=false;later(500)}}}
+/* look for the other person's entries while the app is open */
+setInterval(()=>{if(ses&&!document.hidden&&!busy())sync()},30000);
 
 async function enter(ns){setSes(ns);syncing=true;const stop=m=>{setSes(null);gate='login';render();say(m||'')};
- try{if(!base||base.uid!==ns.uid){const row=await getRow('rev,data');
-   if(row){if(hasData()&&!confirm('क्लाउडमधील डेटा वापरायचा? या फोनमधील सध्याचा डेटा बदलला जाईल.')){return stop()}
-    S=hydrate(row.data);setBase({uid:ns.uid,rev:row.rev,snap:snapS(S)});localStorage.setItem(KEY,JSON.stringify(S))}
-   else{if(hasData()&&!confirm('या फोनमध्ये आधीचा डेटा आहे. तो या खात्यात जतन करायचा?')){if(!confirm('तो डेटा कायमचा पुसून कोऱ्या वहीने सुरुवात करायची?'))return stop();S=defState();localStorage.setItem(KEY,JSON.stringify(S))}await insertRow()}}
+ try{if(!(await db('hishob_members?select=user_id')).length)return stop('या ईमेलला ही वही उघडण्याची परवानगी नाही');
+  if(!base){base={last:0,k:{}};const no=()=>{setBase(null);return stop()};let got;
+   try{got=await pull()}catch(e){base=null;throw e}
+   if(got.length){if(hasData()&&!confirm('क्लाउडमधील वही वापरायची? या फोनमधील सध्याचा डेटा बदलला जाईल.'))return no();S=defState();take(got)}
+   else if(hasData()&&!confirm('या फोनमध्ये आधीचा डेटा आहे. तो या वहीत जतन करायचा?')){if(!confirm('तो डेटा कायमचा पुसून कोऱ्या वहीने सुरुवात करायची?'))return no();S=defState()}
+   await push()}
   gate='login';setC('ok');tab='roj';render();toast('लॉगिन झाले');later(200)}
  catch(e){stop(e.status?'क्लाउड तयार नाही ('+e.status+')':'इंटरनेट नाही')}
  finally{syncing=false;again=false}}
