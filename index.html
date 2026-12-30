@@ -121,6 +121,7 @@ textarea{width:100%;font:18px/1.55 'Kalam',monospace;padding:10px;border:1.5px s
 .er{color:#b3261e;font-size:13px}
 .ck{display:flex;align-items:center;gap:8px;font-size:16px;margin:10px 0}
 .ck input{width:24px;height:24px}
+.cst{padding:4px 12px;font-size:13px;color:#4a5568;min-height:18px}
 .banner{margin:8px;padding:10px 12px;background:#fff4d6;border-radius:12px;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between}
 .setp{padding:6px 12px}
 .setp h3{margin:18px 0 4px;color:var(--ink)}
@@ -131,7 +132,7 @@ textarea{width:100%;font:18px/1.55 'Kalam',monospace;padding:10px;border:1.5px s
 body.prt .auto,body.prt .row.auto *{color:var(--ink)!important}
 body.prt .need{background:none!important}
 @media print{
- nav,.bar,.acts,.banner,#toast{display:none!important}
+ nav,.bar,.acts,.banner,.cst,#toast{display:none!important}
  body{background:#fff;padding:0}
  .page{box-shadow:none;margin:0}
  .slip{box-shadow:none;border:1px solid #ccc}
@@ -167,12 +168,13 @@ function defState(){return{
   items:'SM=शिमला\nKL=कारले\nJM=जाडी मिरची\nB=बैंगन\nBB=भरता बैंगन\nKD=काकडी\nHKD=हिरवी काकडी\nGL=गिलके\nGB=गावठी वांगी\nDH=दुधी\nDK=दोडके\nLB=लांबे वांगी',
   sups:'H=हरिओम\nSB=शिवभोला\nM=मातोश्री\nK=किसान\nBJ=बजरंग\nG=घाटणदेवी'},
  opening:{date:'',sup:{},buy:{}},days:{},lastBackup:''}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){const d=defState();const os=s.settings||{};if(!os.partners&&os.wName)d.settings.partners='BLS=BLS\nSS=SS\nW='+os.wName;return Object.assign(d,s,{settings:Object.assign(d.settings,s.settings),opening:Object.assign(d.opening,s.opening)})}}catch(e){}return defState()}
+function hydrate(s){const d=defState();const os=s.settings||{};if(!os.partners&&os.wName)d.settings.partners='BLS=BLS\nSS=SS\nW='+os.wName;return Object.assign(d,s,{settings:Object.assign(d.settings,s.settings),opening:Object.assign(d.opening,s.opening)})}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)return hydrate(s)}catch(e){}return defState()}
 let S=load();
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let saveWarned=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('या ब्राउझरमध्ये डेटा जतन होत नाही. फाइल Chrome मध्ये उघडा.')}}}
+function save(){later(1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('या ब्राउझरमध्ये डेटा जतन होत नाही. फाइल Chrome मध्ये उघडा.')}}}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 function kv(t){const o={};String(t||'').split('\n').forEach(l=>{const i=l.indexOf('=');const a=(i<0?l:l.slice(0,i)).trim().toUpperCase();if(a)o[a]=i<0?'':l.slice(i+1).trim()});return o}
@@ -277,7 +279,7 @@ function rRoj(){const d=getDay(cur),c=roj(cur),s=S.settings;
  const led=Object.keys(sups()).map(sc=>{const pv=supPrev(cur,sc),pt=num(d.patti[sc]),pd=num(d.paid[sc]);const nw=pv+(pt||0)-(pd||0);tp+=pt||0;tv+=pv;tpd+=pd||0;tn+=nw;
   return `<div class="lr hw"><span>${esc(sc)}</span><span>${inp('patti.'+sc,pt??'','')}</span><span>${f2(pv)}</span><span>${inp('paid.'+sc,pd??'','')}</span><span>${f2(nw)}</span></div>`}).join('');
  const hasData=Object.values(S.days).some(x=>x.rows&&x.rows.length);
- const banner=hasData&&S.lastBackup!==todayISO()?`<div class="banner"><span>आजचा बॅकअप अजून घेतला नाही</span><button class="btn sm" data-act="backup">📤 बॅकअप</button></div>`:'';
+ const banner=cloudLine()+(ses?'':hasData&&S.lastBackup!==todayISO()?`<div class="banner"><span>आजचा बॅकअप अजून घेतला नाही</span><button class="btn sm" data-act="backup">📤 बॅकअप</button></div>`:'');
  const anyAuto=d.rows.some(r=>r.auto);
  return bar()+banner+`<div class="page" id="cap">${lh('रोज')}<div class="nb">
  <div class="dh hw">श्री. ${wday(cur)} ता. ${dmy(cur)}<span class="datebox">DATE</span></div>
@@ -346,7 +348,7 @@ function rSoma(){const d=dOf(cur),y=d.getFullYear(),m=d.getMonth();const last=ne
 /* ===================== Settings ===================== */
 function rSet(){const s=S.settings,o=S.opening;
  const f=(k,l)=>`<label class="sf">${l}<input class="fi" data-s="${k}" value="${esc(s[k])}" ${NUMK.includes(k)?'inputmode="decimal"':''}></label>`;
- return `<div class="setp"><h2>⚙️ सेटिंग</h2>
+ return `<div class="setp"><h2>⚙️ सेटिंग</h2>${cloudSet()}
  <h3>लेटरहेड</h3>${f('name','नाव')}${f('sub','व्यवसाय')}${f('phone','फोन')}
  <h3>दर</h3>${f('ham','हमाली (रोज) ₹ प्रति नग')}${f('mafiPct','माफी (रोज) %')}${f('mafiAdd','माफी वर अधिक ₹')}${f('ssHam',`हमाली (बिल: ${esc(BUY.filter(charged).join(', ')||'—')}) ₹ प्रति नग`)}${f('ssMafiPct',`माफी (बिल: ${esc(BUY.filter(charged).join(', ')||'—')}) %`)}${f('usha','उषाबाई ₹ प्रति नग')}${f('soma','सोमा ₹ प्रति नग')}
  <h3>सुरुवातीची बाकी</h3><p class="hint">ॲप वापरायला सुरुवात करण्याच्या आदल्या दिवसाची नक्की बाकी भरा.</p>
@@ -462,16 +464,88 @@ async function backup(){const name=`VN_backup_${todayISO()}.json`;const blob=new
  try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else dl(blob,name);S.lastBackup=todayISO();save();render();toast('बॅकअप तयार')}
  catch(e){if(e.name!=='AbortError'){dl(blob,name);S.lastBackup=todayISO();save();render()}}}
 function restore(file){const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(rd.result);if(!s.days)throw new Error('ही बॅकअप फाइल नाही');
-  if(!confirm('बॅकअप परत आणायचा? सध्याचा डेटा बदलला जाईल.'))return;localStorage.setItem(KEY,JSON.stringify(s));S=load();render();toast('बॅकअप परत आला')}catch(e){alert('चूक: '+e.message)}};rd.readAsText(file)}
+  if(!confirm('बॅकअप परत आणायचा? सध्याचा डेटा बदलला जाईल.'))return;S=hydrate(s);save();render();toast('बॅकअप परत आला')}catch(e){alert('चूक: '+e.message)}};rd.readAsText(file)}
 /* sample figures below are made up */
-function demo(){if(!confirm('नमुना भरायचा? सध्याचा सर्व डेटा पुसला जाईल.'))return;S=defState();
+function demo(){if(ses){toast('लॉगिन असताना नमुना भरता येत नाही — खरा डेटा बदलेल');return}if(!confirm('नमुना भरायचा? सध्याचा सर्व डेटा पुसला जाईल.'))return;S=defState();
  S.opening={date:'2026-01-05',sup:{H:10000,SB:8000,M:6000,K:4000,BJ:2000,G:1000},buy:{BLS:20000,SS:15000,W:1000}};
  const R=(sup,item,qty,rate,amt,b,ss,w)=>({id:uid(),sup,item,qty,rate,amt,basis:amt!=null?'amt':'rate',b,ss,w,tick:true,note:''});
  const rows=[R('H','SM',10,200,null,8,2,null),R('H','GB',2,null,500,null,2,null),R('SB','KL',5,300,null,5,null,null),R('G','SM',4,200,null,null,null,4)];
  const d={rows,bill:{BLS:{},SS:{},W:{}},jama:{BLS:5000,SS:1000,W:1000},patti:{H:2700,SB:1600,G:850},paid:{}};
  d.bill.BLS[rows[0].id]={rate:280};d.bill.BLS[rows[2].id]={rate:380};d.bill.W[rows[3].id]={rate:280};
  S.days['2026-01-05']=d;cur='2026-01-05';tab='roj';save();render();toast('नमुना भरला')}
-function wipe(){if(confirm('सर्व डेटा कायमचा पुसायचा?')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
+function wipe(){if(confirm(ses?'फोनमधील आणि क्लाउडमधील सर्व डेटा कायमचा पुसायचा?':'सर्व डेटा कायमचा पुसायचा?')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
+
+/* ===================== cloud (Supabase) =====================
+   The phone copy is always saved first. The cloud holds one row per login: {rev, data}.
+   base = what this phone and the cloud last agreed on; comparing with it shows what changed here. */
+const SB_URL='https://ulpiegmviqqwvdpciggn.supabase.co';
+const SB_KEY='sb_publishable_97F9-cG5t8Wm6d98n-0JBg_X4AC1GSF'; /* publishable key only; never the secret / service_role key */
+const jget=k=>{try{return JSON.parse(lsGet(k))}catch(e){return null}};
+let ses=jget('vn_ses'),base=jget('vn_base'),cState='',syncing=false,again=false,syncT;
+const setSes=v=>{ses=v;lsSet('vn_ses',v?JSON.stringify(v):'')};
+const setBase=v=>{base=v;lsSet('vn_base',v?JSON.stringify(v):'')};
+const hasVal=v=>v!=null&&v!==''&&(typeof v!=='object'||Object.values(v).some(hasVal));
+function prune(v){if(Array.isArray(v))return v.map(prune);if(v&&typeof v==='object'){const o={};for(const k in v)if(hasVal(v[k]))o[k]=prune(v[k]);return o}return v}
+function snap(s){const days={};Object.keys(s.days).sort().forEach(k=>{if(hasVal(s.days[k]))days[k]=prune(s.days[k])});return{settings:s.settings,opening:s.opening,days,lastBackup:s.lastBackup||''}}
+const snapS=s=>JSON.stringify(snap(s));
+const hasData=()=>hasVal(S.days)||hasVal(S.opening);
+const dirty=()=>!base||base.snap!==snapS(S);
+const busy=()=>sh.classList.contains('on')||PRINT||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
+const CT={ok:'☁️ क्लाउडमध्ये जतन झाले',run:'☁️ जतन होत आहे…',off:'📱 फोनमध्ये जतन आहे — इंटरनेट आल्यावर क्लाउडवर जाईल',err:'⚠️ क्लाउडमध्ये जतन झाले नाही — फोनमध्ये आहे'};
+function setC(x){cState=x;document.querySelectorAll('.cst').forEach(e=>e.textContent=CT[x]||'')}
+const cloudLine=()=>!SB_KEY?'':ses?`<div class="cst">${CT[cState]||''}</div>`:`<div class="banner"><span>☁️ डेटा फक्त या फोनमध्ये आहे</span><button class="btn sm" data-tab="set">लॉगिन करा</button></div>`;
+const cloudSet=()=>!SB_KEY?'':`<h3>☁️ क्लाउड</h3>`+(ses?`<p class="hint">लॉगिन: ${esc(ses.email)}</p><p class="hint cst">${CT[cState]||''}</p><button class="btn big" data-act="logout">लॉगआउट</button>`
+ :`<p class="hint">लॉगिन केल्यावर सर्व नोंदी आपोआप क्लाउडमध्ये जतन होतील.</p><label class="sf">ईमेल<input class="fi" id="c_em" type="email" autocomplete="username"></label><label class="sf">पासवर्ड<input class="fi" id="c_pw" type="password" autocomplete="current-password"></label><button class="btn big pri" data-act="login">लॉगिन करा</button>`);
+
+async function http(path,o={}){const r=await fetch(SB_URL+path,{...o,cache:'no-store',headers:{apikey:SB_KEY,'Content-Type':'application/json',...(o.headers||{})}});
+ const t=await r.text();if(!r.ok){const e=new Error(t.slice(0,200));e.status=r.status;throw e}return t?JSON.parse(t):null}
+const toSes=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,email:j.user.email||''});
+async function token(){if(ses.exp-Date.now()>60000)return ses.at;
+ try{setSes(toSes(await http('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:ses.rt})})))}
+ catch(e){if([400,401,403].includes(e.status)){setSes(null);e.gone=true}throw e}return ses.at}
+async function db(q,o={}){const a=await token();return http('/rest/v1/hishob'+q,{...o,headers:{Authorization:'Bearer '+a,Prefer:'return=representation',...(o.headers||{})}})}
+const getRow=async f=>(await db(`?select=${f}&user_id=eq.${ses.uid}`))[0];
+async function insertRow(){const s=snapS(S),uid=ses.uid;await db('?select=rev',{method:'POST',body:JSON.stringify({user_id:uid,rev:1,data:JSON.parse(s)})});setBase({uid,rev:1,snap:s})}
+
+/* cloud changed elsewhere: keep what changed on this phone, take the rest from the cloud, day by day */
+function mergeIn(row){const srv=snap(hydrate(row.data)),old=JSON.parse(base.snap),mine=snap(S),J=JSON.stringify;const out={days:{}};
+ ['settings','opening','lastBackup'].forEach(k=>out[k]=J(mine[k])!==J(old[k])?mine[k]:srv[k]);
+ new Set([...Object.keys(srv.days),...Object.keys(mine.days)]).forEach(k=>{const v=J(mine.days[k])!==J(old.days[k])?mine.days[k]:srv.days[k];if(v)out.days[k]=v});
+ S=hydrate(JSON.parse(J(out)));setBase({uid:ses.uid,rev:row.rev,snap:J(srv)});try{localStorage.setItem(KEY,J(S))}catch(e){}render()}
+
+function later(ms){if(!SB_KEY||!ses)return;clearTimeout(syncT);syncT=setTimeout(sync,ms)}
+async function sync(){if(!SB_KEY||!ses)return;if(syncing){again=true;return}
+ if(!base||base.uid!==ses.uid){setSes(null);render();return}
+ syncing=true;if(dirty())setC('run');
+ try{let done=false;
+  for(let i=0;i<5&&!done;i++){const r=await getRow('rev');
+   if(!r){await insertRow();done=true}
+   else if(r.rev===base.rev){const s=snapS(S);if(s===base.snap){done=true;break}
+    const w=await db(`?select=rev&user_id=eq.${ses.uid}&rev=eq.${r.rev}`,{method:'PATCH',body:JSON.stringify({rev:r.rev+1,data:JSON.parse(s),updated_at:new Date().toISOString()})});
+    if(w&&w.length)setBase({uid:ses.uid,rev:r.rev+1,snap:s})}
+   else{if(busy())break;const full=await getRow('rev,data');if(busy())break;if(full)mergeIn(full)}}
+  if(done&&!dirty())setC('ok');else later(4000)}
+ catch(e){if(e.gone){if(!busy())render();toast('पुन्हा लॉगिन करा. नोंदी फोनमध्ये सुरक्षित आहेत.',6000)}else{setC(e.status?'err':'off');later(30000)}}
+ finally{syncing=false;if(again){again=false;later(500)}}}
+
+async function login(){const em=$('#c_em').value.trim(),pw=$('#c_pw').value;if(!em||!pw){toast('ईमेल आणि पासवर्ड भरा');return}
+ toast('लॉगिन होत आहे…');let ns;
+ try{ns=toSes(await http('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})}))}
+ catch(e){toast(e.status===400?'ईमेल किंवा पासवर्ड चुकीचा आहे':e.status?'लॉगिन झाले नाही ('+e.status+')':'इंटरनेट नाही',5000);return}
+ setSes(ns);
+ try{if(!base||base.uid!==ns.uid){const row=await getRow('rev,data');
+   if(row){if(hasData()&&!confirm('क्लाउडमधील डेटा वापरायचा? या फोनमधील सध्याचा डेटा बदलला जाईल.')){setSes(null);render();return}
+    S=hydrate(row.data);setBase({uid:ns.uid,rev:row.rev,snap:snapS(S)});localStorage.setItem(KEY,JSON.stringify(S))}
+   else{if(hasData()&&!confirm('या फोनमधील सध्याचा डेटा क्लाउडवर पाठवायचा?')){setSes(null);render();return}await insertRow()}}
+  setC('ok');tab='roj';render();toast('लॉगिन झाले');later(200)}
+ catch(e){setSes(null);render();toast(e.status?'क्लाउड तयार नाही ('+e.status+')':'इंटरनेट नाही',6000)}}
+async function logout(){if(syncing){toast('जतन होत आहे, थोडे थांबा');return}
+ if(dirty())await sync();if(!ses)return;
+ if(!confirm(dirty()?'काही नोंदी अजून क्लाउडमध्ये गेल्या नाहीत. तरीही लॉगआउट करायचे?':'लॉगआउट करायचे? नोंदी या फोनमध्येही राहतील.'))return;
+ try{await http('/auth/v1/logout?scope=local',{method:'POST',headers:{Authorization:'Bearer '+await token()}})}catch(e){}
+ clearTimeout(syncT);setSes(null);setBase(null);render()}
+addEventListener('online',()=>later(300));
+document.addEventListener('visibilitychange',()=>{if(ses){if(document.hidden){if(dirty())sync()}else later(300)}});
 
 /* ===================== events ===================== */
 document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
@@ -479,7 +553,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
  const r=e.target.closest('[data-row]');if(r){openRow(+r.dataset.row);return}
  const a=e.target.closest('[data-act]');if(!a)return;
  const F={prev:()=>{cur=addD(cur,-1);render()},next:()=>{cur=addD(cur,1);render()},add:()=>openRow(null),note:openNote,
-  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,demo,wipe,
+  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,demo,wipe,login,logout,
   chg:()=>{const b=a.dataset.b;if(partnerUsed(b)&&!confirm(`${b} च्या जुन्या बिलांची आणि बाकीची रक्कमही बदलेल. बदलायचे?`))return;const c=S.settings.charge||[];S.settings.charge=c.includes(b)?c.filter(x=>x!==b):c.concat(b);save();render()}}[a.dataset.act];if(F)F()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))return;
  if(t.id==='dpick'){if(t.value){cur=t.value;render()}return}
@@ -488,7 +562,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))r
  if(t.dataset.s==='partners'){const c=cleanPartners(t.value);S.settings.partners=c.txt;save();render();if(c.msg.length)toast(c.msg.join(' · '),6000);return}
  if(t.dataset.s){const k=t.dataset.s;S.settings[k]=NUMK.includes(k)?(num(t.value)??0):t.value;save();render();return}
  if(t.dataset.o){const k=t.dataset.o;setPath(S.opening,k,k==='date'?t.value:num(t.value));save();render()}});
-render();
+render();later(300);
 </script>
 </body>
 </html>

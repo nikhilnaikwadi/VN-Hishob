@@ -44,9 +44,11 @@ Buyer codes use 1 to 5 English letters. For each buyer you also choose how the b
 
 ## Your data
 
-- Entries are saved only in the browser on your own device. They are not sent to GitHub or to any server, and other people who open the link see an empty app.
-- Clearing the browser's data deletes the entries, so use **📤 बॅकअप** in सेटिंग every day.
-- To move to another phone, use **📥 बॅकअप परत आणा** there with the backup file.
+- Entries are saved on your device first. After you log in under **सेटिंग → ☁️ क्लाउड**, they are also saved automatically to a private Supabase database.
+- Each login can read only its own data. Other people who open the link see an empty app. Nothing is sent to GitHub.
+- If the internet drops while the app is open, keep working. The entries go to the cloud when the connection returns.
+- To move to another phone, log in there with the same email and password.
+- Without a login, entries stay only in that browser, so use **📤 बॅकअप** in सेटिंग every day.
 - The sample data in सेटिंग uses made-up figures.
 
 ## Install on an Android phone
@@ -59,4 +61,4 @@ An internet connection is needed to open the app.
 
 ## Technical notes
 
-The whole app is one file, `index.html`, written in plain HTML, CSS and JavaScript with no build step. It is hosted on GitHub Pages from the `main` branch. Fonts come from Google Fonts, and [html2canvas](https://html2canvas.hertzen.com/) is loaded only when a page is shared as an image.
+The whole app is one file, `index.html`, written in plain HTML, CSS and JavaScript with no build step. It is hosted on GitHub Pages from the `main` branch. Cloud saving uses Supabase; `supabase_setup.sql` creates its table and access rules. Fonts come from Google Fonts, and [html2canvas](https://html2canvas.hertzen.com/) is loaded only when a page is shared as an image.
