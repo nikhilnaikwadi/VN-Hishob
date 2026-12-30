@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f3b52">
+<title>VN हिशोब</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c2b6b;--auto:#a6aec0;--need:#fff07a;--rule:#c4d2ea;--mar:#e59aa1;--bg:#e8e2d6;--ok:#1f6f43}
+html,body{margin:0}
+body{background:var(--bg);font-family:'Mukta',system-ui,sans-serif;color:#222;padding-bottom:84px;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+.hw{font-family:'Kalam','Mukta',cursive;color:var(--ink)}
+small{font-size:.72em}
+.n{text-align:right}
+
+/* top date bar */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;background:#2f3b52;color:#fff;padding:8px 10px}
+.bar button{background:#ffffff26;border:0;color:#fff;width:48px;height:42px;border-radius:10px;font-size:20px}
+.dt{position:relative;font-size:19px;font-weight:600;padding:6px 12px;border-radius:10px;background:#ffffff14}
+.dt input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+
+/* page + letterhead */
+.page{background:#fff;margin:10px 8px;box-shadow:0 2px 8px #0003;position:relative;overflow:hidden}
+.page.plain{background:#f6f3ec;padding-bottom:4px}
+.lh{display:flex;align-items:center;gap:10px;padding:10px 12px 8px;border-bottom:3px double var(--ink);background:#fff}
+.mono{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--ink);color:var(--ink);display:grid;place-items:center;font:700 19px Georgia,serif;letter-spacing:1px;flex:none}
+.lhn{font:700 20px Georgia,'Mukta',serif;color:var(--ink);line-height:1.1}
+.lhs{font-size:12px;color:#555}
+.lht{margin-left:auto;font-weight:700;color:var(--ink);font-size:16px;text-align:right}
+
+/* notebook (Roj) */
+.nb{background-color:#fff;
+ background-image:linear-gradient(90deg,transparent 38px,var(--mar) 38px,var(--mar) 39px,transparent 39px,transparent 41px,var(--mar) 41px,var(--mar) 42px,transparent 42px),
+ linear-gradient(180deg,transparent 29px,var(--rule) 29px);
+ background-size:100% 100%,100% 30px;padding:0 6px 30px 0;font-size:17px}
+.dh{height:60px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0 60px 4px 48px;background:#fff;box-shadow:0 2px 0 var(--mar);font-size:19px}
+.datebox{position:absolute;right:8px;top:8px;border:1.5px solid var(--mar);border-radius:6px;color:var(--mar);font:700 8px sans-serif;padding:1px 6px 12px;letter-spacing:1px}
+.row{display:grid;grid-template-columns:40px 40px 32px 40px 54px 1fr;gap:3px;height:30px;align-items:end;padding-bottom:3px;white-space:nowrap;cursor:pointer}
+.row>span{overflow:hidden}
+.row .s1{padding-left:4px}
+.row:active{background:#eef3ff}
+.auto,.row.auto,.row.auto *{color:var(--auto)}
+.need{background:var(--need);border-radius:3px;font-style:normal;padding:0 3px;color:#7a5d00}
+.tk{color:#1a7a3a;font-size:14px;margin-left:1px}
+.sp{font-size:15px;padding-left:4px}
+.empty{height:30px;display:flex;align-items:end;padding:0 0 3px 48px;color:#99a;font-size:14px;font-family:'Mukta'}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-left:48px;margin-top:30px}
+.ln{height:30px;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:3px;gap:6px;white-space:nowrap}
+.ov{border-top:1.5px solid var(--ink)}
+.dbl{border-bottom:4px double var(--ink)}
+.box{border:2px solid var(--ink);padding:0 10px}
+.led{margin-top:30px}
+.lr{display:grid;grid-template-columns:40px repeat(4,1fr);gap:3px;height:30px;align-items:end;padding-bottom:3px;font-size:14px}
+.lr>span{text-align:right;overflow:hidden;white-space:nowrap}
+.lr>span:first-child{text-align:left;padding-left:6px;font-size:16px}
+.lhd{font-family:'Mukta';font-size:11px;color:#778}
+.lhd>span{white-space:normal;line-height:1.1}
+
+/* inline inputs */
+.cell{border:0;background:transparent;font:inherit;color:inherit;width:100%;text-align:right;padding:0 2px;outline:none;min-width:0;border-bottom:1px dotted #b8c0d4}
+.cell::placeholder{color:var(--auto);opacity:1}
+.cell:focus{background:#e6eeff}
+.cell.need{background:var(--need)}
+.cell.w70{width:70px}
+
+/* slips (Bill, labour) */
+.slip{background:#fff;margin:10px 8px;box-shadow:0 1px 5px #0002;padding:0 12px;font-size:17px}
+.holes{height:22px;margin:0 -12px;background-image:radial-gradient(circle at 12px 11px,var(--bg) 5px,transparent 6px);background-size:30px 22px}
+.st{text-align:center;font-size:22px;letter-spacing:2px;border-bottom:1.5px solid var(--ink);margin:2px 0 6px}
+.sl{display:grid;grid-template-columns:44px 46px 14px 60px 1fr;align-items:end;height:32px;gap:4px}
+.sr{display:flex;justify-content:flex-end;align-items:flex-end;gap:10px;height:30px}
+.sr .q{margin-right:auto;min-width:44px;text-align:center}
+.sr .w{width:96px;text-align:right}
+.sl2{display:grid;grid-template-columns:52px 1fr 50px 90px;align-items:end;height:30px;gap:4px}
+.dh2{text-align:center;font-size:20px;padding:8px 0 0}
+.hint{font-size:13px;color:#667;margin:6px 0}
+
+/* udhari */
+.ub{background:#f3f8ff;margin:8px;border:1.5px solid #8fb4de;padding:6px}
+.ubt{margin:4px auto 8px;width:max-content;border:2px solid #1b5fa8;border-radius:10px;padding:2px 18px;color:#1b5fa8;font:700 22px 'Mukta'}
+.ut{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.ut th{background:#d9e9fb;color:#1b5fa8;font:600 11px/1.15 'Mukta';border:1px solid #8fb4de;padding:4px 2px}
+.ut td{border:1px solid #b5cfee;height:30px;text-align:right;padding:0 3px;overflow:hidden;white-space:nowrap}
+.ut td:first-child{text-align:left}
+.ut tr.dl td{text-align:center;font-size:15px}
+.ut tr.tt td{font-weight:700;border-top:2px solid #8fb4de}
+
+/* actions, nav, sheets */
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:2px 8px 12px}
+.btn{border:0;border-radius:12px;padding:12px 14px;background:#fff;box-shadow:0 1px 3px #0002;font-size:16px;font-weight:600;color:#223;flex:1 1 auto;text-align:center;display:inline-block}
+.btn.pri{background:var(--ok);color:#fff}
+.btn.big{display:block;width:100%;margin:6px 0}
+.btn.danger{background:#b3261e;color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px;flex:none;margin-top:4px;background:#eef}
+.btn:disabled{opacity:.45}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;box-shadow:0 -2px 8px #0002;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:7px 0 9px;font-size:13px;color:#556;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button b{font-size:20px;font-weight:400}
+nav button.on{color:var(--ok);font-weight:700;background:#eaf5ee}
+#sheet{position:fixed;inset:0;background:#0008;z-index:20;display:none;align-items:flex-end}
+#sheet.on{display:flex}
+#sheet .card{background:#fff;width:100%;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 28px}
+#sheet h3{margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{border:1.5px solid #ccd;background:#fff;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;min-width:56px}
+.chip b{font-size:17px}.chip small{font-size:11px;color:#667}
+.chip.on{background:var(--ok);border-color:var(--ok);color:#fff}.chip.on small{color:#dfe}
+.fi{width:100%;font-size:20px;padding:10px;border:1.5px solid #ccd;border-radius:10px;margin:3px 0;font-family:inherit}
+.fi::placeholder{color:#9aa3b5}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g3 label{font-size:13px;color:#556}
+.lbl{font-size:13px;color:#556;margin-top:8px}
+.row2{display:flex;gap:8px;margin-top:14px}
+textarea{width:100%;font:18px/1.55 'Kalam',monospace;padding:10px;border:1.5px solid #ccd;border-radius:10px}
+.pv{border-bottom:1px dashed #ccd;padding:6px 0;font-size:17px}
+.pv .src{font-size:12px;color:#889;font-family:monospace}
+.er{color:#b3261e;font-size:13px}
+.ck{display:flex;align-items:center;gap:8px;font-size:16px;margin:10px 0}
+.ck input{width:24px;height:24px}
+.banner{margin:8px;padding:10px 12px;background:#fff4d6;border-radius:12px;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.setp{padding:6px 12px}
+.setp h3{margin:18px 0 4px;color:var(--ink)}
+.sf{display:block;margin:6px 0;font-size:13px;color:#556}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;display:none;max-width:90vw;text-align:center}
+
+/* print / image mode */
+body.prt .auto,body.prt .row.auto *{color:var(--ink)!important}
+body.prt .need{background:none!important}
+@media print{
+ nav,.bar,.acts,.banner,#toast{display:none!important}
+ body{background:#fff;padding:0}
+ .page{box-shadow:none;margin:0}
+ .slip{box-shadow:none;border:1px solid #ccc}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav">
+ <button data-tab="roj"><b>📒</b>रोज</button>
+ <button data-tab="bill"><b>🧾</b>बिल</button>
+ <button data-tab="udh"><b>📘</b>उधारी</button>
+ <button data-tab="usha"><b>👩</b>उषाबाई</button>
+ <button data-tab="soma"><b>👤</b>सोमा</button>
+ <button data-tab="set"><b>⚙️</b>सेटिंग</button>
+</nav>
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script>
+/* ===================== data ===================== */
+const KEY='vn_hishob_v1';
+const DAYS=['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+const MONTHS=['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
+const BUY=['BLS','SS','W'];
+const BUYF={BLS:'b',SS:'ss',W:'w'};
+const NUMK=['ham','mafiPct','mafiAdd','ssHam','ssMafiPct','usha','soma'];
+const H2C='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+function defState(){return{
+ settings:{name:'VN',sub:'भाजीपाला खरेदी-विक्री',phone:'',wName:'वाघुले',
+  ham:14,mafiPct:7,mafiAdd:20,ssHam:15,ssMafiPct:6,usha:4,soma:3,
+  items:'SM=शिमला\nKL=कारले\nJM=जाडी मिरची\nB=बैंगन\nBB=भरता बैंगन\nKD=काकडी\nHKD=हिरवी काकडी\nGL=गिलके\nGB=गावठी वांगी\nDH=दुधी\nDK=दोडके\nLB=लांबे वांगी',
+  sups:'H=हरिओम\nSB=शिवभोला\nM=मातोश्री\nK=किसान\nBJ=बजरंग\nG=घाटणदेवी'},
+ opening:{date:'',sup:{},buy:{}},days:{},lastBackup:''}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){const d=defState();return Object.assign(d,s,{settings:Object.assign(d.settings,s.settings),opening:Object.assign(d.opening,s.opening)})}}catch(e){}return defState()}
+let S=load();
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let saveWarned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('या ब्राउझरमध्ये डेटा जतन होत नाही. फाइल Chrome मध्ये उघडा.')}}}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+function kv(t){const o={};String(t||'').split('\n').forEach(l=>{const i=l.indexOf('=');const a=(i<0?l:l.slice(0,i)).trim().toUpperCase();if(a)o[a]=i<0?'':l.slice(i+1).trim()});return o}
+const items=()=>kv(S.settings.items), sups=()=>kv(S.settings.sups);
+
+/* ===================== helpers ===================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const isoOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dOf=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(k,n)=>{const d=dOf(k);d.setDate(d.getDate()+n);return isoOf(d)};
+const dmy=k=>{const[y,m,d]=k.split('-');return `${+d}.${+m}.${y.slice(2)}`};
+const dm=k=>{const[,m,d]=k.split('-');return `${+d}/${+m}`};
+const wday=k=>DAYS[dOf(k).getDay()];
+const todayISO=()=>isoOf(new Date());
+const num=v=>{if(v===''||v==null)return null;const n=+String(v).replace(/,/g,'').replace('½','.5');return isNaN(n)?null:n};
+const inr=n=>n==null?'':Math.round(n).toLocaleString('en-IN');
+const f2=n=>n==null?'':(+n).toFixed(2);
+const qf=q=>{if(q==null||q==='')return'';q=+q;const w=Math.floor(q),f=q-w;if(Math.abs(f-.5)<1e-9)return (w||'')+'½';return String(Math.round(q*100)/100)};
+const splitTxt=r=>BUY.map(b=>num(r[BUYF[b]])?`${b==='BLS'?'B':b}/${qf(num(r[BUYF[b]]))}`:'').filter(Boolean).join(' ');
+function setPath(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++){x=x[ks[i]]=x[ks[i]]&&typeof x[ks[i]]==='object'?x[ks[i]]:{}}const l=ks[ks.length-1];if(v==null||v==='')delete x[l];else x[l]=v}
+
+let cur=todayISO(), tab='roj', PRINT=false;
+
+/* ===================== calculations ===================== */
+function getDay(k){const d=S.days[k]||(S.days[k]={});d.rows=d.rows||[];d.bill=d.bill||{};BUY.forEach(b=>d.bill[b]=d.bill[b]||{});d.jama=d.jama||{};d.patti=d.patti||{};d.paid=d.paid||{};return d}
+const peek=k=>S.days[k];
+function rAmt(r){if(r.basis==='amt')return num(r.amt);const q=num(r.qty),t=num(r.rate);return q!=null&&t!=null?Math.round(q*t):null}
+function rRate(r){if(r.basis==='amt'){const q=num(r.qty),a=num(r.amt);return q&&a!=null?a/q:null}return num(r.rate)}
+
+function roj(k){const d=peek(k)||{rows:[]};const s=S.settings;let qty=0,amt=0,cr=0,miss=0;
+ (d.rows||[]).forEach(r=>{const q=num(r.qty)||0;qty+=q;cr+=Math.ceil(q);const a=rAmt(r);if(a==null)miss++;else amt+=a});
+ const ham=cr*num(s.ham);let mafi,total;
+ if(d.mafiOv!=null){mafi=d.mafiOv;total=amt+ham+mafi}
+ else if(amt){total=Math.round((amt+ham+Math.round(amt*num(s.mafiPct)/100)+num(s.mafiAdd))/10)*10;mafi=total-amt-ham}
+ else{mafi=0;total=ham}
+ return{qty,amt,cr,ham,mafi,total,miss,usha:cr*num(s.usha),soma:cr*num(s.soma)}}
+
+function lines(k,b){const d=peek(k);if(!d||!d.rows)return[];const f=BUYF[b];const ov=(d.bill&&d.bill[b])||{};const out=[];
+ d.rows.forEach(r=>{const sq=num(r[f]);const o=ov[r.id]||{};const q=o.qty!=null?o.qty:sq;if(!q&&!sq)return;
+  let rate=null,autoRate=false,amt=null;
+  if(b==='SS'){const ra=rRate(r);autoRate=o.rate==null;rate=o.rate!=null?o.rate:(ra==null?null:Math.round(ra));
+   if(o.rate==null&&q===num(r.qty)&&rAmt(r)!=null)amt=rAmt(r);
+   else{const rr=o.rate!=null?o.rate:ra;amt=rr!=null?Math.round((q||0)*rr):null}}
+  else{rate=o.rate!=null?o.rate:null;amt=rate!=null?Math.round((q||0)*rate):null}
+  out.push({id:r.id,item:r.item,q:q||0,qAuto:o.qty==null,rate,autoRate,amt})});
+ return out}
+function bill(k,b){const L=lines(k,b);let q=0,a=0,cr=0,miss=0;L.forEach(l=>{q+=l.q;cr+=Math.ceil(l.q);if(l.amt==null)miss++;else a+=l.amt});
+ let ham=0,mafi=0,total=a;
+ if(b==='SS'&&L.length){const s=S.settings,d=peek(k);ham=cr*num(s.ssHam);
+  if(d.ssMafiOv!=null){mafi=d.ssMafiOv;total=a+ham+mafi}
+  else{total=Math.ceil((a+ham+Math.round(a*num(s.ssMafiPct)/100))/10)*10;mafi=total-a-ham}}
+ return{L,q,a,ham,mafi,total,miss}}
+
+const dayKeys=()=>Object.keys(S.days).sort();
+function buyPrev(k,b){let bal=num(S.opening.buy[b])||0;const od=S.opening.date||'';for(const x of dayKeys()){if(x>=k)break;if(x<od)continue;bal+=bill(x,b).total-(num(S.days[x].jama&&S.days[x].jama[b])||0)}return bal}
+function supPrev(k,c){let bal=num(S.opening.sup[c])||0;const od=S.opening.date||'';for(const x of dayKeys()){if(x>=k)break;if(x<od)continue;const d=S.days[x];bal+=(num(d.patti&&d.patti[c])||0)-(num(d.paid&&d.paid[c])||0)}return bal}
+
+/* ===================== small UI pieces ===================== */
+function inp(p,val,ph,cls,k){val=val??'';if(PRINT){const v=val!==''?val:(ph??'');return `<span>${esc(v)}</span>`}
+ return `<input class="cell ${cls||''}" inputmode="decimal" autocomplete="off" data-p="${p}"${k?` data-k="${k}"`:''} value="${esc(val)}" placeholder="${esc(ph??'')}">`}
+const bar=()=>`<div class="bar"><button data-act="prev">◀</button><label class="dt">${wday(cur)} ${dmy(cur)}<input type="date" id="dpick" value="${cur}"></label><button data-act="next">▶</button></div>`;
+function lh(t){const s=S.settings;return `<div class="lh"><div class="mono">VN</div><div><div class="lhn">${esc(s.name)}</div><div class="lhs">${esc(s.sub)}${s.phone?' · 📞 '+esc(s.phone):''}</div></div><div class="lht">${t}</div></div>`}
+const ACT={add:['+ नवीन नोंद','pri'],note:['📝 चिठ्ठी / फोटो',''],okall:['✓ सर्व बरोबर',''],share:['🖼 शेअर (चित्र)',''],print:['🖨 प्रिंट','']};
+const acts=l=>`<div class="acts">${l.map(a=>`<button class="btn ${ACT[a][1]}" data-act="${a}">${ACT[a][0]}</button>`).join('')}</div>`;
+function toast(m,ms=2500){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms)}
+const NEED='<i class="need">?</i>';
+
+/* ===================== Roj ===================== */
+function rRoj(){const d=getDay(cur),c=roj(cur),s=S.settings;
+ const rows=d.rows.map((r,i)=>{const a=rAmt(r),rt=rRate(r),q=num(r.qty);const sp=splitTxt(r);
+  const sum=BUY.reduce((t,b)=>t+(num(r[BUYF[b]])||0),0);const bad=q!=null&&Math.abs(sum-q)>1e-6;
+  return `<div class="row hw${r.auto?' auto':''}" data-row="${i}">
+   <span class="s1">${r.sup?esc(r.sup):NEED}${r.tick?'<b class="tk">✓</b>':''}</span>
+   <span>${r.item?esc(r.item):NEED}</span>
+   <span class="n">${q!=null?qf(q):NEED}</span>
+   <span class="n">${rt!=null?Math.round(rt):NEED}</span>
+   <span class="n">${a!=null?a:NEED}</span>
+   <span class="sp">${bad?`<i class="need">${sp||'B/SS ?'}</i>`:sp}${r.note?` <small>(${esc(r.note)})</small>`:''}</span></div>`}).join('');
+ const bl=bill(cur,'BLS'),ss=bill(cur,'SS'),w=bill(cur,'W');const sales=bl.total+ss.total+w.total;const anyMiss=bl.miss||w.miss||c.miss;
+ let tp=0,tv=0,tpd=0,tn=0;
+ const led=Object.keys(sups()).map(sc=>{const pv=supPrev(cur,sc),pt=num(d.patti[sc]),pd=num(d.paid[sc]);const nw=pv+(pt||0)-(pd||0);tp+=pt||0;tv+=pv;tpd+=pd||0;tn+=nw;
+  return `<div class="lr hw"><span>${esc(sc)}</span><span>${inp('patti.'+sc,pt??'','')}</span><span>${f2(pv)}</span><span>${inp('paid.'+sc,pd??'','')}</span><span>${f2(nw)}</span></div>`}).join('');
+ const hasData=Object.values(S.days).some(x=>x.rows&&x.rows.length);
+ const banner=hasData&&S.lastBackup!==todayISO()?`<div class="banner"><span>आजचा बॅकअप अजून घेतला नाही</span><button class="btn sm" data-act="backup">📤 बॅकअप</button></div>`:'';
+ const anyAuto=d.rows.some(r=>r.auto);
+ return bar()+banner+`<div class="page" id="cap">${lh('रोज')}<div class="nb">
+ <div class="dh hw">श्री. ${wday(cur)} ता. ${dmy(cur)}<span class="datebox">DATE</span></div>
+ ${rows||'<div class="empty">नोंद नाही — खाली "+ नवीन नोंद" किंवा "चिठ्ठी" दाबा</div>'}
+ <div class="tot hw">
+  <div>
+   <div class="ln"><span class="ov">${qf(c.qty)}</span><span class="ov">${inr(c.amt)}${c.miss?' '+NEED:''}</span></div>
+   <div class="ln"><span></span><span>${inr(c.ham)} <small>हमाली</small></span></div>
+   <div class="ln"><span></span><span style="display:flex;align-items:flex-end;gap:4px">${inp('mafiOv',d.mafiOv??'',inr(c.mafi),'w70')} <small>माफी</small></span></div>
+   <div class="ln"><span></span><span class="ov dbl">${inr(c.total)}</span></div>
+  </div>
+  <div>
+   <div class="ln"><span>उषाबाई</span><span>${c.usha}</span></div>
+   <div class="ln"><span>सोमा</span><span>${c.soma}</span></div>
+   <div class="ln"><span></span><span class="ov">${c.usha+c.soma}</span></div>
+   <div class="ln"><span>BLS</span><span>${bl.L.length?inr(bl.total):'—'}${bl.miss?' '+NEED:''}</span></div>
+   <div class="ln"><span>SS</span><span>${ss.L.length?inr(ss.total):'—'}</span></div>
+   ${w.L.length?`<div class="ln"><span>${esc(s.wName)}</span><span>${inr(w.total)}${w.miss?' '+NEED:''}</span></div>`:''}
+   <div class="ln"><span></span><span class="ov">${inr(sales)}</span></div>
+   <div class="ln"><span><small>नफा</small></span><span class="box">${anyMiss?NEED:inr(sales-c.total)}</span></div>
+  </div>
+ </div>
+ ${bl.miss||w.miss?'<div class="empty" style="color:#a07b00">? = बिल पानावर BLS/W चा दर भरा</div>':''}
+ <div class="led"><div class="lr lhd"><span></span><span>आजची पट्टी</span><span>मागील</span><span>दिले</span><span>बाकी</span></div>${led}
+ <div class="lr hw"><span></span><span class="ov">${f2(tp)}</span><span class="ov">${f2(tv)}</span><span class="ov">${tpd?f2(tpd):''}</span><span class="ov">${f2(tn)}</span></div></div>
+ </div></div>`+acts(['add','note'].concat(anyAuto?['okall']:[],['share','print']))}
+
+/* ===================== Bill ===================== */
+function slip(b){const s=S.settings,d=getDay(cur),c=bill(cur,b);if(b==='W'&&!c.L.length)return'';const prev=buyPrev(cur,b);const name=b==='W'?s.wName:b;
+ const L=c.L.map(l=>`<div class="sl hw"><span>${esc(l.item)}</span><span>${inp(`bill.${b}.${l.id}.qty`,l.qAuto?'':l.q,l.qAuto?qf(l.q):'','')}</span><span>×</span><span>${b==='SS'
+   ?inp(`bill.SS.${l.id}.rate`,l.autoRate?'':l.rate,l.autoRate?(l.rate??''):'','')
+   :inp(`bill.${b}.${l.id}.rate`,l.rate??'','',l.rate==null?'need':'')}</span><span class="n">${l.amt!=null?l.amt:NEED}</span></div>`).join('');
+ const ssx=b==='SS'&&c.L.length?`<div class="sr hw"><small>हमाली</small><span class="w">${inr(c.ham)}</span></div>
+  <div class="sr hw"><small>माफी</small><span class="w">${inp('ssMafiOv',d.ssMafiOv??'',inr(c.mafi),'')}</span></div>
+  <div class="sr hw"><span class="w ov">${inr(c.total)}</span></div>`:'';
+ return `<div class="slip"><div class="holes"></div><div class="st hw">${esc(name)}</div>${L||'<div class="hint">आज नोंद नाही</div>'}
+ <div class="sr hw"><span class="q ov">${qf(c.q)}</span><span class="w ov">${inr(c.a)}${c.miss?' '+NEED:''}</span></div>${ssx}
+ <div class="sr hw"><small>मागील</small><span class="w">${inr(prev)}</span></div>
+ <div class="sr hw"><small>एकूण</small><span class="w ov dbl">${inr(prev+c.total)}</span></div><div class="holes"></div></div>`}
+function rBill(){return bar()+`<div class="page plain" id="cap">${lh('बिल')}<div class="dh2 hw">ता. ${dmy(cur)}</div>${BUY.map(slip).join('')}</div>
+ <p class="hint" style="padding:0 12px">पिवळा = भरायचे. फिकट = आपोआप भरलेले (बदलता येते).</p>`+acts(['share','print'])}
+
+/* ===================== Udhari ===================== */
+function rUdh(){const ks=[];for(let i=6;i>=0;i--){const k=addD(cur,-i);if(S.days[k]||k===cur)ks.push(k)}
+ const body=ks.map(k=>{const d=getDay(k);const T=[0,0,0,0,0];
+  const rs=BUY.map(b=>{const bt=bill(k,b).total,pv=buyPrev(k,b),tot=pv+bt,j=num(d.jama[b]),net=tot-(j||0);[bt,pv,tot,j||0,net].forEach((v,i)=>T[i]+=v);
+   return `<tr class="hw"><td>${b}</td><td>${bt?Math.round(bt):''}</td><td>${Math.round(pv)}</td><td>${Math.round(tot)}</td><td>${inp('jama.'+b,j??'','','',k)}</td><td>${Math.round(net)}</td></tr>`}).join('');
+  return `<tr class="dl hw"><td colspan="6">श्री. ${wday(k)} ता. ${dmy(k)}</td></tr>${rs}<tr class="hw tt"><td></td><td>${Math.round(T[0])}</td><td>${Math.round(T[1])}</td><td>${Math.round(T[2])}</td><td>${T[3]?Math.round(T[3]):''}</td><td>${Math.round(T[4])}</td></tr>`}).join('');
+ return bar()+`<div class="page plain" id="cap">${lh('उधारी')}<div class="ub"><div class="ubt">उधारीनोंद</div>
+ <table class="ut"><colgroup><col style="width:38px"><col><col><col><col><col></colgroup>
+ <tr><th>नाव</th><th>चालु कलम</th><th>मागील बाकी</th><th>एकूण येणे</th><th>जमा</th><th>नक्की बाकी</th></tr>${body}</table></div></div>
+ <p class="hint" style="padding:0 12px">फक्त "जमा" भरा — बाकी सर्व आपोआप.</p>`+acts(['share','print'])}
+
+/* ===================== Ushabai / Soma ===================== */
+function rUsha(){const st=addD(cur,-dOf(cur).getDay());let tc=0,ta=0;
+ const rows=[...Array(7)].map((_,i)=>{const k=addD(st,i),c=roj(k);tc+=c.cr;ta+=c.usha;return `<div class="sl2 hw"><span>${dm(k)}</span><span>${wday(k)}</span><span class="n">${c.cr||''}</span><span class="n">${c.usha||''}</span></div>`}).join('');
+ return bar()+`<div class="page plain" id="cap">${lh('उषाबाई')}<div class="slip"><div class="holes"></div><div class="st hw">उषाबाई</div>
+ <div class="hint" style="text-align:center">${dmy(st)} ते ${dmy(addD(st,6))} · ₹${S.settings.usha} प्रति नग</div>
+ <div class="sl2 lhd"><span>तारीख</span><span>वार</span><span class="n">नग</span><span class="n">₹</span></div>${rows}
+ <div class="sl2 hw"><span></span><span></span><span class="n ov">${tc}</span><span class="n ov dbl">${inr(ta)}</span></div><div class="holes"></div></div></div>`+acts(['share','print'])}
+function rSoma(){const d=dOf(cur),y=d.getFullYear(),m=d.getMonth();const last=new Date(y,m+1,0).getDate();let tc=0,ta=0,out='';
+ for(let i=1;i<=last;i++){const k=isoOf(new Date(y,m,i)),c=roj(k);tc+=c.cr;ta+=c.soma;if(c.cr)out+=`<div class="sl2 hw"><span>${dm(k)}</span><span>${wday(k)}</span><span class="n">${c.cr}</span><span class="n">${c.soma}</span></div>`}
+ return bar()+`<div class="page plain" id="cap">${lh('सोमा')}<div class="slip"><div class="holes"></div><div class="st hw">सोमा</div>
+ <div class="hint" style="text-align:center">${MONTHS[m]} ${y} · ₹${S.settings.soma} प्रति नग</div>
+ <div class="sl2 lhd"><span>तारीख</span><span>वार</span><span class="n">नग</span><span class="n">₹</span></div>${out||'<div class="hint">या महिन्यात नोंद नाही</div>'}
+ <div class="sl2 hw"><span></span><span></span><span class="n ov">${tc}</span><span class="n ov dbl">${inr(ta)}</span></div><div class="holes"></div></div></div>`+acts(['share','print'])}
+
+/* ===================== Settings ===================== */
+function rSet(){const s=S.settings,o=S.opening;
+ const f=(k,l)=>`<label class="sf">${l}<input class="fi" data-s="${k}" value="${esc(s[k])}" ${NUMK.includes(k)?'inputmode="decimal"':''}></label>`;
+ return `<div class="setp"><h2>⚙️ सेटिंग</h2>
+ <h3>लेटरहेड</h3>${f('name','नाव')}${f('sub','व्यवसाय')}${f('phone','फोन')}${f('wName','W चे नाव')}
+ <h3>दर</h3>${f('ham','हमाली (रोज) ₹ प्रति नग')}${f('mafiPct','माफी (रोज) %')}${f('mafiAdd','माफी वर अधिक ₹')}${f('ssHam','हमाली (SS) ₹ प्रति नग')}${f('ssMafiPct','माफी (SS) %')}${f('usha','उषाबाई ₹ प्रति नग')}${f('soma','सोमा ₹ प्रति नग')}
+ <h3>सुरुवातीची बाकी</h3><p class="hint">ॲप वापरायला सुरुवात करण्याच्या आदल्या दिवसाची नक्की बाकी भरा.</p>
+ <label class="sf">कोणत्या तारखेपासून<input class="fi" type="date" data-o="date" value="${o.date||''}"></label>
+ ${BUY.map(b=>`<label class="sf">${b==='W'?esc(s.wName)+' (W)':b} कडून येणे<input class="fi" inputmode="decimal" data-o="buy.${b}" value="${o.buy[b]??''}"></label>`).join('')}
+ ${Object.entries(sups()).map(([c,n])=>`<label class="sf">${esc(c)} (${esc(n)}) ला देणे<input class="fi" inputmode="decimal" data-o="sup.${esc(c)}" value="${o.sup[c]??''}"></label>`).join('')}
+ <h3>माल कोड</h3><p class="hint">एका ओळीत एक: कोड=नाव</p><textarea data-s="items" rows="8">${esc(s.items)}</textarea>
+ <h3>पुरवठादार कोड</h3><textarea data-s="sups" rows="6">${esc(s.sups)}</textarea>
+ <h3>बॅकअप</h3><p class="hint">रोज एकदा बॅकअप WhatsApp वर (स्वतःला) पाठवा. फोन बदलला तरी डेटा परत आणता येईल.</p>
+ <button class="btn big pri" data-act="backup">📤 बॅकअप पाठवा</button>
+ <label class="btn big">📥 बॅकअप परत आणा<input type="file" id="rest" accept=".json,application/json" hidden></label>
+ <h3>चाचणी</h3><button class="btn big" data-act="demo">नमुना भरा</button>
+ <button class="btn big danger" data-act="wipe">सर्व डेटा पुसा</button><div style="height:20px"></div></div>`}
+
+/* ===================== render ===================== */
+const app=$('#app');
+function render(){document.body.classList.toggle('prt',PRINT);app.innerHTML=({roj:rRoj,bill:rBill,udh:rUdh,usha:rUsha,soma:rSoma,set:rSet}[tab])();
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab))}
+
+/* ===================== row editor ===================== */
+const sh=$('#sheet');
+function sheet(h){sh.innerHTML=`<div class="card">${h}</div>`;sh.classList.add('on')}
+function closeSheet(){sh.classList.remove('on');sh.innerHTML=''}
+sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]'))closeSheet()});
+const newRow=()=>({id:uid(),sup:'',item:'',qty:null,rate:null,amt:null,basis:'rate',b:null,ss:null,w:null,tick:false,note:''});
+
+function openRow(i){const d=getDay(cur);const isNew=i==null;const r=isNew?newRow():JSON.parse(JSON.stringify(d.rows[i]));const SP=sups(),IT=items();
+ const chips=(k,o)=>Object.keys(o).map(c=>`<button type="button" class="chip ${r[k]===c?'on':''}" data-ck="${k}" data-v="${esc(c)}"><b>${esc(c)}</b><small>${esc(o[c])}</small></button>`).join('');
+ sheet(`<h3>${isNew?'+ नवीन नोंद':'नोंद बदला'}</h3>
+ <div class="lbl">पुरवठादार</div><div class="chips">${chips('sup',SP)}</div>
+ <div class="lbl">माल</div><div class="chips">${chips('item',IT)}</div>
+ <input class="fi" id="f_item" placeholder="इतर माल कोड (यादीत नसल्यास)" value="${IT[r.item]!==undefined?'':esc(r.item)}">
+ <div class="g3"><label>नग<input class="fi" id="f_qty" inputmode="decimal" value="${r.qty??''}"></label>
+ <label>दर<input class="fi" id="f_rate" inputmode="decimal" value="${r.basis==='rate'?(r.rate??''):''}"></label>
+ <label>रक्कम<input class="fi" id="f_amt" inputmode="decimal" value="${r.basis==='amt'?(r.amt??''):''}"></label></div>
+ <div class="hint">दर भरा किंवा रक्कम भरा — दुसरे आपोआप होईल.</div>
+ <div class="lbl">कोणाला किती नग</div>
+ <div class="g3"><label>B (BLS)<input class="fi" id="f_b" inputmode="decimal" value="${r.b??''}"></label>
+ <label>SS<input class="fi" id="f_ss" inputmode="decimal" value="${r.ss??''}"></label>
+ <label>W<input class="fi" id="f_w" inputmode="decimal" value="${r.w??''}"></label></div>
+ <div class="chips"><button type="button" class="chip" data-all="b">सर्व B</button><button type="button" class="chip" data-all="ss">सर्व SS</button><button type="button" class="chip" data-all="w">सर्व W</button></div>
+ <div id="f_hint" class="hint"></div>
+ <label class="ck"><input type="checkbox" id="f_tick" ${r.tick?'checked':''}> ✓ पट्टी आली</label>
+ <input class="fi" id="f_note" placeholder="टीप (ऐच्छिक, उदा. N)" value="${esc(r.note||'')}">
+ <div class="row2">${isNew?'':'<button class="btn danger" id="f_del">हटवा</button>'}<button class="btn" data-close>रद्द</button><button class="btn pri" id="f_save">जतन</button></div>`);
+ const q=$('#f_qty'),ra=$('#f_rate'),am=$('#f_amt'),F=x=>$('#f_'+x);
+ const upd=()=>{const Q=num(q.value);if(r.basis==='rate'){am.placeholder=Q!=null&&num(ra.value)!=null?Math.round(Q*num(ra.value)):'';ra.placeholder=''}
+  else{ra.placeholder=Q&&num(am.value)!=null?Math.round(num(am.value)/Q):'';am.placeholder=''}
+  const s=['b','ss','w'].reduce((t,f)=>t+(num(F(f).value)||0),0);
+  F('hint').textContent=Q==null?'':(Math.abs(Q-s)<1e-6?'✓ वाटणी बरोबर':(s===0?'B / SS / W किती ते भरा':`वाटणी ${qf(s)} / ${qf(Q)} — ${Q-s>0?'उरले '+qf(Q-s)+' (SS मध्ये जातील)':'जास्त झाले'}`))};
+ ra.oninput=()=>{r.basis='rate';am.value='';upd()};am.oninput=()=>{r.basis='amt';ra.value='';upd()};q.oninput=upd;['b','ss','w'].forEach(f=>F(f).oninput=upd);
+ F('item').oninput=()=>{r.item='';sh.querySelectorAll('[data-ck=item]').forEach(b=>b.classList.remove('on'))};upd();
+ sh.querySelector('.card').addEventListener('click',e=>{const c=e.target.closest('[data-ck]');if(c){r[c.dataset.ck]=c.dataset.v;sh.querySelectorAll(`[data-ck=${c.dataset.ck}]`).forEach(b=>b.classList.toggle('on',b===c));if(c.dataset.ck==='item')F('item').value='';return}
+  const a=e.target.closest('[data-all]');if(a){['b','ss','w'].forEach(f=>F(f).value=f===a.dataset.all?q.value:'');upd()}});
+ F('save').onclick=()=>{const it=F('item').value.trim().toUpperCase();if(it)r.item=it;
+  r.qty=num(q.value);r.rate=num(ra.value);r.amt=num(am.value);if(r.basis==='rate'&&r.rate==null&&r.amt!=null)r.basis='amt';if(r.basis==='amt'&&r.amt==null&&r.rate!=null)r.basis='rate';
+  r.b=num(F('b').value);r.ss=num(F('ss').value);r.w=num(F('w').value);
+  if(r.qty!=null&&r.ss==null&&(r.b!=null||r.w!=null)){const rest=r.qty-(r.b||0)-(r.w||0);if(rest>0)r.ss=rest}
+  r.tick=F('tick').checked;r.note=F('note').value.trim();r.auto=false;
+  if(isNew)d.rows.push(r);else d.rows[i]=r;save();closeSheet();render()};
+ if(!isNew)F('del').onclick=()=>{if(confirm('ही नोंद हटवायची?')){d.rows.splice(i,1);save();closeSheet();render()}}}
+
+/* ===================== paper note (typed / photo) ===================== */
+function parseLine(line){let t=line.toUpperCase().replace(/[×*+]/g,'X').replace(/½/g,'.5').replace(/[|\\]/g,'/').replace(/\s*\/\s*/g,'/').replace(/(\d)\s*X\s*(\d)/g,'$1X$2').replace(/\s+/g,' ').trim();
+ if(!t)return null;const SP=Object.keys(sups());const tk=t.split(' ');const r=newRow();r.auto=true;r.src=line.trim();
+ let i=0;if(SP.includes(tk[i])){r.sup=tk[i];i++}
+ if(tk[i]&&/^[A-Z]+$/.test(tk[i])&&!/^(SS|BLS|W)$/.test(tk[i])){r.item=tk[i];i++}
+ const rest=tk.slice(i).join(' ');
+ const m=rest.match(/^(\d+(?:\.\d+)?)(X|\/)(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?/);
+ if(!m){r.err='नग / दर समजले नाही — दुरुस्त करा';return r}
+ const a=+m[1],c=+m[3];r.qty=a;
+ if(m[2]==='X'){r.basis='rate';r.rate=c}
+ else if(m[4]){r.basis='amt';r.amt=Math.round(+m[4]*a/c);r.note=`${qf(a)}/${qf(c)}/${m[4]}`}
+ else{r.amb=c;if(c>=700&&c/a>=100){r.basis='amt';r.amt=c}else{r.basis='rate';r.rate=c}}
+ const tail=rest.slice(m[0].length);const re=/(BLS|SS|B|W)\/?(\d+(?:\.\d+)?)?/g;let x;const given=[],blank=[];
+ while((x=re.exec(tail))){const f=BUYF[x[1]==='B'?'BLS':x[1]];if(x[2]!=null){r[f]=+x[2];given.push(f)}else blank.push(f)}
+ if(blank.length===1){const s=given.reduce((t,f)=>t+r[f],0);if(a-s>0)r[blank[0]]=a-s}
+ return r}
+
+function openNote(){let parsed=[];
+ sheet(`<h3>📝 चिठ्ठी</h3>
+ <p class="hint">चिठ्ठीचा फोटो घ्या (मजकूर आपोआप येईल) किंवा थेट टाइप करा. एका ओळीत एक नोंद.<br>उदा. <b>H SM 10/2000 B/8 SS/2</b> · <b>H KD 5x300 SS</b> · <b>BJ KD 4/8/2400 SS</b></p>
+ <label class="btn big">📷 चिठ्ठीचा फोटो<input type="file" accept="image/*" id="ocrf" hidden></label>
+ <div id="ocrs" class="hint"></div>
+ <textarea id="nt" rows="9" placeholder="H SM 10/2000 B/8 SS/2"></textarea>
+ <button class="btn big" id="chk">तपासा ↓</button>
+ <div id="pv"></div>
+ <div class="row2"><button class="btn" data-close>रद्द</button><button class="btn pri" id="addn" disabled>रोज पानावर जोडा</button></div>`);
+ const ta=$('#nt'),pv=$('#pv');ta.value=lsGet('vn_note');
+ ta.oninput=()=>lsSet('vn_note',ta.value);
+ const show=()=>{pv.innerHTML=parsed.map((r,i)=>{const rr=rRate(r),aa=rAmt(r);
+   return `<div class="pv"><div class="src">${esc(r.src)}</div><div class="hw">${r.sup||NEED} ${r.item||NEED} &nbsp; ${r.qty!=null?qf(r.qty):NEED} × ${rr!=null?Math.round(rr):NEED} = ${aa!=null?aa:NEED} &nbsp; ${splitTxt(r)||'<i class="need">B/SS ?</i>'}</div>
+   ${r.err?`<div class="er">${r.err}</div>`:''}${r.amb!=null?`<button class="btn sm" data-flip="${i}">${r.amb} = ${r.basis==='rate'?'दर आहे → रक्कम करा':'रक्कम आहे → दर करा'}</button>`:''}</div>`}).join('')||'<div class="hint">काही ओळी सापडल्या नाहीत</div>';
+  $('#addn').disabled=!parsed.length};
+ $('#chk').onclick=()=>{parsed=ta.value.split('\n').map(parseLine).filter(Boolean);show()};
+ pv.onclick=e=>{const b=e.target.closest('[data-flip]');if(!b)return;const r=parsed[+b.dataset.flip];if(r.basis==='rate'){r.basis='amt';r.amt=r.amb;r.rate=null}else{r.basis='rate';r.rate=r.amb;r.amt=null}show()};
+ $('#addn').onclick=()=>{const d=getDay(cur);parsed.forEach(r=>{delete r.amb;delete r.err;delete r.src;d.rows.push(r)});lsSet('vn_note','');save();closeSheet();render();toast(`${parsed.length} नोंदी जोडल्या — फिकट नोंदी तपासा`)};
+ $('#ocrf').onchange=e=>{const f=e.target.files[0];if(f)doOcr(f,ta)}}
+
+const loaded={};
+function loadScript(src){return loaded[src]||(loaded[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loaded[src];rej(new Error('इंटरनेट नाही'))};document.head.appendChild(s)}))}
+function prep(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1800/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;for(let i=0;i<p.length;i+=4){const g=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=g;sum+=g}const avg=sum/(p.length/4);
+  for(let i=0;i<p.length;i+=4){const v=p[i]<avg*.72?0:255;p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0);res(c)};img.onerror=()=>rej(new Error('फोटो उघडला नाही'));img.src=URL.createObjectURL(file)})}
+async function doOcr(file,ta){const st=$('#ocrs');st.textContent='फोटो वाचत आहे… (इंटरनेट लागेल, ३०-६० सेकंद)';
+ try{await loadScript(TESS);const c=await prep(file);const w=await Tesseract.createWorker('eng');
+  await w.setParameters({tessedit_char_whitelist:'0123456789/xX*+.BSHMKJGLDWN ',tessedit_pageseg_mode:'6'});
+  const {data}=await w.recognize(c);await w.terminate();
+  const txt=data.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(l=>l.length>2).join('\n');
+  ta.value=txt;lsSet('vn_note',txt);st.textContent='✓ मजकूर आला. चिठ्ठीशी जुळवून चुका दुरुस्त करा, मग "तपासा" दाबा.'}
+ catch(e){st.textContent='फोटो वाचता आला नाही ('+e.message+'). कृपया टाइप करा.'}}
+
+/* ===================== share / print / backup ===================== */
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const TABN={roj:'Roj',bill:'Bill',udh:'Udhari',usha:'Ushabai',soma:'Soma'};
+async function shareImg(){toast('चित्र तयार होत आहे…');
+ try{await loadScript(H2C);PRINT=true;render();if(document.fonts)await document.fonts.ready;
+  const c=await html2canvas($('#cap'),{scale:2,backgroundColor:'#ffffff',useCORS:true});PRINT=false;render();
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));const name=`VN_${TABN[tab]}_${cur}.png`;const f=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else{dl(blob,name);toast('चित्र डाउनलोड झाले')}}
+ catch(e){PRINT=false;render();if(e.name!=='AbortError')alert('चित्र बनवता आले नाही ('+e.message+')')}}
+function doPrint(){PRINT=true;render();setTimeout(()=>window.print(),150)}
+window.addEventListener('afterprint',()=>{if(PRINT){PRINT=false;render()}});
+async function backup(){const name=`VN_backup_${todayISO()}.json`;const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const f=new File([blob],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else dl(blob,name);S.lastBackup=todayISO();save();render();toast('बॅकअप तयार')}
+ catch(e){if(e.name!=='AbortError'){dl(blob,name);S.lastBackup=todayISO();save();render()}}}
+function restore(file){const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(rd.result);if(!s.days)throw new Error('ही बॅकअप फाइल नाही');
+  if(!confirm('बॅकअप परत आणायचा? सध्याचा डेटा बदलला जाईल.'))return;localStorage.setItem(KEY,JSON.stringify(s));S=load();render();toast('बॅकअप परत आला')}catch(e){alert('चूक: '+e.message)}};rd.readAsText(file)}
+/* sample figures below are made up */
+function demo(){if(!confirm('नमुना भरायचा? सध्याचा सर्व डेटा पुसला जाईल.'))return;S=defState();
+ S.opening={date:'2026-01-05',sup:{H:10000,SB:8000,M:6000,K:4000,BJ:2000,G:1000},buy:{BLS:20000,SS:15000,W:1000}};
+ const R=(sup,item,qty,rate,amt,b,ss,w)=>({id:uid(),sup,item,qty,rate,amt,basis:amt!=null?'amt':'rate',b,ss,w,tick:true,note:''});
+ const rows=[R('H','SM',10,200,null,8,2,null),R('H','GB',2,null,500,null,2,null),R('SB','KL',5,300,null,5,null,null),R('G','SM',4,200,null,null,null,4)];
+ const d={rows,bill:{BLS:{},SS:{},W:{}},jama:{BLS:5000,SS:1000,W:1000},patti:{H:2700,SB:1600,G:850},paid:{}};
+ d.bill.BLS[rows[0].id]={rate:280};d.bill.BLS[rows[2].id]={rate:380};d.bill.W[rows[3].id]={rate:280};
+ S.days['2026-01-05']=d;cur='2026-01-05';tab='roj';save();render();toast('नमुना भरला')}
+function wipe(){if(confirm('सर्व डेटा कायमचा पुसायचा?')&&confirm('खात्री आहे? आधी बॅकअप घेतला आहे ना?')){S=defState();save();tab='roj';render()}}
+
+/* ===================== events ===================== */
+document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
+ const n=e.target.closest('[data-tab]');if(n){tab=n.dataset.tab;render();scrollTo(0,0);return}
+ const r=e.target.closest('[data-row]');if(r){openRow(+r.dataset.row);return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const F={prev:()=>{cur=addD(cur,-1);render()},next:()=>{cur=addD(cur,1);render()},add:()=>openRow(null),note:openNote,
+  okall:()=>{getDay(cur).rows.forEach(r=>r.auto=false);save();render()},share:shareImg,print:doPrint,backup,demo,wipe}[a.dataset.act];if(F)F()});
+document.addEventListener('change',e=>{const t=e.target;if(t.closest('#sheet'))return;
+ if(t.id==='dpick'){if(t.value){cur=t.value;render()}return}
+ if(t.id==='rest'){if(t.files[0])restore(t.files[0]);return}
+ if(t.dataset.p){setPath(getDay(t.dataset.k||cur),t.dataset.p,num(t.value));save();render();return}
+ if(t.dataset.s){const k=t.dataset.s;S.settings[k]=NUMK.includes(k)?(num(t.value)??0):t.value;save();render();return}
+ if(t.dataset.o){const k=t.dataset.o;setPath(S.opening,k,k==='date'?t.value:num(t.value));save();render()}});
+render();
+</script>
+</body>
+</html>
